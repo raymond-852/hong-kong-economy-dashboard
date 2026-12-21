@@ -438,6 +438,7 @@ export default function App() {
                   showEvents={showEvents}
                   onOpenBirthsDetail={() => setActiveDetail(VITAL_BIRTHS_DETAIL)}
                   onOpenMarriagesDetail={() => setActiveDetail(VITAL_MARRIAGES_DETAIL)}
+                  onOpenEvent={(ev) => setActiveEvent(ev)}
                 />
               )}
 
@@ -451,6 +452,7 @@ export default function App() {
                   events={activeEvents}
                   showEvents={showEvents}
                   onOpenDetail={(item) => setActiveDetail(getIndicatorDetail(item))}
+                  onOpenEvent={(ev) => setActiveEvent(ev)}
                 />
               ))}
             </div>
