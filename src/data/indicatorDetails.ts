@@ -22,18 +22,18 @@ export const COMPOSITE_SCORE_DETAIL: IndicatorDetail = {
 export const POPULATION_PYRAMID_DETAIL: IndicatorDetail = {
   id: 'population_pyramid',
   title: 'Hong Kong Population Pyramid (5-Year Age & Sex Structure)',
-  subtitle: 'Mid-year official population estimates by 5-year age cohort and sex',
+  subtitle: 'Mid-year official population estimates by 5-year age cohort and sex (Incl. or Excl. FDH)',
   whatItMeasures:
-    'Maps Hong Kong’s age and sex distribution across 18 five-year brackets (0–4 through 85+) and contrasts the current structure against historical milestone baselines (2000 onward).',
+    'Maps Hong Kong’s age and sex distribution across 18 five-year brackets (0–4 through 85+) with an interactive toggle to include or exclude Foreign Domestic Helpers (FDHs), contrasted against historical milestone baselines (2000 onward).',
   calculationMethod:
-    'Compiled from C&SD Mid-Year Population Estimates (resident population including Usual Residents and Mobile Residents), expressed in Millions or % Share of total population.',
+    'Compiled from C&SD Mid-Year Population Estimates: Table 110-01001 (total resident population including FDHs) and Table 110-01001A (excluding FDHs), expressed in Millions or % Share of total population.',
   businessImplication:
-    'Tracks the structural shrinking of younger cohorts (0–14) vs. rapid expansion of the 65+ senior demographic (>22% share), directly shaping labour supply, healthcare/insurance demand, wealth-legacy planning, and talent admission needs.',
+    'Excluding FDHs reveals the true local sex balance and domestic consumer base across ages 25–54, while tracking the rapid expansion of the 65+ senior demographic (>24% share), shaping labour supply, healthcare/insurance demand, and talent admission needs.',
   keyThreshold: 'Seniors (65+) > 20% = "Super-Aged Society"',
   specialNote:
-    'Structural annual mid-year series. Recent 2023–2026 cohorts reflect net inflow recovery from the Top Talent Pass Scheme (TTPS) and expanded admission channels.',
+    'Structural annual mid-year series. Foreign Domestic Helpers (~350k+, predominantly female ages 25–54) significantly lower the headline male-to-female ratio when included; switch to "Excl. FDH" for local resident demographics.',
   sourceName: 'Census and Statistics Department (C&SD)',
-  seriesCode: 'Table 110-01001',
+  seriesCode: 'Tables 110-01001 & 110-01001A',
   frequency: 'Annual (Mid-Year)',
   origin: 'C&SD API',
   scoringRole: 'Structural demographic context (non-scored hero)',

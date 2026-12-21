@@ -251,8 +251,11 @@ def make_series(
     return item
 
 
-def build_population_pyramid(rows_110: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Build 5-year age/sex Population Pyramid from C&SD Table 110-01001 (Mid-Year snapshots)."""
+def _parse_pyramid_snapshots(
+    rows: list[dict[str, Any]],
+    expected_sv: str,
+    selected_years: list[str] | None = None,
+) -> tuple[list[str], dict[str, Any]]:
     ordered_ages = [
         "0-4", "5-9", "10-14", "15-19", "20-24", "25-29", "30-34", "35-39",
         "40-44", "45-49", "50-54", "55-59", "60-64", "65-69", "70-74", "75-79", "80-84", "85+"
@@ -260,9 +263,8 @@ def build_population_pyramid(rows_110: list[dict[str, Any]]) -> dict[str, Any] |
     youth_ages = {"0-4", "5-9", "10-14"}
     senior_ages = {"65-69", "70-74", "75-79", "80-84", "85+"}
 
-    # Collect mid-year (YYYY06) figures in thousands -> millions
     by_yr_age: dict[str, dict[str, dict[str, float]]] = {}
-    for row in rows_110:
+    for row in rows:
         p = str(row.get("period", ""))
         if len(p) != 6 or not p.endswith("06"):
             continue
@@ -274,34 +276,36 @@ def build_population_pyramid(rows_110: list[dict[str, Any]]) -> dict[str, Any] |
         if sex not in ("M", "F") or age not in ordered_ages:
             continue
         sv_desc = str(row.get("svDesc", ""))
-        if row.get("sv") != "POP" or "%" in sv_desc or "share" in sv_desc.lower() or "change" in sv_desc.lower():
+        if row.get("sv") != expected_sv or "%" in sv_desc or "share" in sv_desc.lower() or "change" in sv_desc.lower():
             continue
         val = safe_float(row.get("figure"))
         if val is None:
             continue
-        # Values in 110-01001 are in '000 persons (check scale: total HK pop ~7,500 '000)
         by_yr_age.setdefault(yr, {}).setdefault(age, {})[sex] = val
 
     available_years = sorted(
         y for y, amap in by_yr_age.items() if len(amap) >= 16 and int(y) >= 2000
     )
     if not available_years:
-        return None
+        return [], {}
 
-    # Pick milestone years + latest
-    milestones = ["2000", "2005", "2010", "2015", "2020", "2024", "2025", available_years[-1]]
-    selected_years = sorted({y for y in milestones if y in available_years})
-    if len(selected_years) < 2:
-        selected_years = available_years[-6:]
+    if selected_years is None:
+        milestones = ["2000", "2005", "2010", "2015", "2020", "2024", "2025", available_years[-1]]
+        years_to_use = sorted({y for y in milestones if y in available_years})
+        if len(years_to_use) < 2:
+            years_to_use = available_years[-6:]
+    else:
+        years_to_use = [y for y in selected_years if y in available_years]
+    if not years_to_use:
+        return [], {}
 
-    # Detect whether figures are raw persons or thousands
     sample_tot = sum(
-        v.get("M", 0) + v.get("F", 0) for v in by_yr_age[selected_years[-1]].values()
+        v.get("M", 0) + v.get("F", 0) for v in by_yr_age[years_to_use[-1]].values()
     )
-    divisor = 1_000_000.0 if sample_tot > 1_000_000 else 1_000.0  # convert to Millions
+    divisor = 1_000_000.0 if sample_tot > 1_000_000 else 1_000.0
 
     by_year_out: dict[str, Any] = {}
-    for yr in selected_years:
+    for yr in years_to_use:
         amap = by_yr_age[yr]
         male_tot_m = sum(amap.get(a, {}).get("M", 0.0) for a in ordered_ages) / divisor
         female_tot_m = sum(amap.get(a, {}).get("F", 0.0) for a in ordered_ages) / divisor
@@ -341,17 +345,32 @@ def build_population_pyramid(rows_110: list[dict[str, Any]]) -> dict[str, Any] |
             "brackets": brackets,
         }
 
-    final_years = [y for y in selected_years if y in by_year_out]
+    final_years = [y for y in years_to_use if y in by_year_out]
+    return final_years, by_year_out
+
+
+def build_population_pyramid(
+    rows_110: list[dict[str, Any]],
+    rows_110_xfdh: list[dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Build 5-year age/sex Population Pyramid from C&SD Table 110-01001 (Incl. FDH) and 110-01001A (Excl. FDH)."""
+    final_years, by_year_out = _parse_pyramid_snapshots(rows_110, "POP")
     if not final_years:
         return None
 
-    return {
-        "sourceName": "C&SD Population Estimates (Table 110-01001, Mid-Year)",
+    result: dict[str, Any] = {
+        "sourceName": "C&SD Population Estimates (Table 110-01001, Mid-Year, Incl. FDH)",
         "origin": "C&SD API",
         "years": final_years,
         "latestYear": final_years[-1],
         "byYear": by_year_out,
     }
+    if rows_110_xfdh:
+        _, by_year_xfdh = _parse_pyramid_snapshots(rows_110_xfdh, "POP_XFDH", selected_years=final_years)
+        if by_year_xfdh:
+            result["byYearExclFdh"] = by_year_xfdh
+            result["exclFdhSourceName"] = "C&SD Population Estimates (Table 110-01001A, Mid-Year, Excl. FDH)"
+    return result
 
 
 def build_vital_stats(
@@ -573,7 +592,7 @@ def main() -> None:
         "310-31003", "510-60001A", "510-60002", "330-41001", "660-69001",
         "410-50001", "410-50032", "410-92011", "410-55290", "710-86001",
         "615-66001", "620-67001", "620-67002", "650-80001", "650-80006",
-        "650-80004", "625-68001", "625-68004", "215-16010", "110-01001",
+        "650-80004", "625-68001", "625-68004", "215-16010", "110-01001", "110-01001A",
         "115-01011", "115-01016", "115-92001", "210-06101", "310-34101",
         "645-75023", "645-92111",
     ]
@@ -1460,7 +1479,7 @@ def main() -> None:
         ))
 
     # Build Population Pyramid & Vital Stats
-    pop_pyramid = build_population_pyramid(csd_data["110-01001"]) or prev_payload.get("populationPyramid")
+    pop_pyramid = build_population_pyramid(csd_data["110-01001"], csd_data.get("110-01001A")) or prev_payload.get("populationPyramid")
     vital_stats = build_vital_stats(csd_data["115-01011"], csd_data["115-92001"]) or prev_payload.get("vitalStats")
 
     # Compute sector scorecards

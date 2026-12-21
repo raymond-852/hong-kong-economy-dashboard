@@ -43017,7 +43017,7 @@
     }
   ],
   "populationPyramid": {
-    "sourceName": "C&SD Population Estimates (Table 110-01001, Mid-Year)",
+    "sourceName": "C&SD Population Estimates (Table 110-01001, Mid-Year, Incl. FDH)",
     "origin": "C&SD API",
     "years": [
       "2000",
@@ -44135,7 +44135,1114 @@
           }
         ]
       }
-    }
+    },
+    "byYearExclFdh": {
+      "2000": {
+        "totalM": 6.46,
+        "maleTotalM": 3.272,
+        "femaleTotalM": 3.188,
+        "maleSharePct": 50.7,
+        "femaleSharePct": 49.3,
+        "youthPct": 17.5,
+        "workingAgePct": 71.2,
+        "seniorPct": 11.3,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.1534,
+            "femaleM": 0.1413,
+            "malePct": 2.37,
+            "femalePct": 2.19
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.2088,
+            "femaleM": 0.1927,
+            "malePct": 3.23,
+            "femalePct": 2.98
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.2219,
+            "femaleM": 0.21,
+            "malePct": 3.44,
+            "femalePct": 3.25
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.2364,
+            "femaleM": 0.2216,
+            "malePct": 3.66,
+            "femalePct": 3.43
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.2246,
+            "femaleM": 0.2111,
+            "malePct": 3.48,
+            "femalePct": 3.27
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.2423,
+            "femaleM": 0.2465,
+            "malePct": 3.75,
+            "femalePct": 3.82
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.2622,
+            "femaleM": 0.2741,
+            "malePct": 4.06,
+            "femalePct": 4.24
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.3219,
+            "femaleM": 0.3314,
+            "malePct": 4.98,
+            "femalePct": 5.13
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.3259,
+            "femaleM": 0.3078,
+            "malePct": 5.04,
+            "femalePct": 4.76
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.2601,
+            "femaleM": 0.2422,
+            "malePct": 4.03,
+            "femalePct": 3.75
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.2102,
+            "femaleM": 0.1866,
+            "malePct": 3.25,
+            "femalePct": 2.89
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.1324,
+            "femaleM": 0.1082,
+            "malePct": 2.05,
+            "femalePct": 1.67
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.1358,
+            "femaleM": 0.1213,
+            "malePct": 2.1,
+            "femalePct": 1.88
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.129,
+            "femaleM": 0.1226,
+            "malePct": 2.0,
+            "femalePct": 1.9
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.0978,
+            "femaleM": 0.1046,
+            "malePct": 1.51,
+            "femalePct": 1.62
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.0611,
+            "femaleM": 0.0782,
+            "malePct": 0.95,
+            "femalePct": 1.21
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.032,
+            "femaleM": 0.0489,
+            "malePct": 0.5,
+            "femalePct": 0.76
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.0163,
+            "femaleM": 0.0387,
+            "malePct": 0.25,
+            "femalePct": 0.6
+          }
+        ]
+      },
+      "2005": {
+        "totalM": 6.592,
+        "maleTotalM": 3.26,
+        "femaleTotalM": 3.332,
+        "maleSharePct": 49.5,
+        "femaleSharePct": 50.5,
+        "youthPct": 14.7,
+        "workingAgePct": 72.6,
+        "seniorPct": 12.7,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.1144,
+            "femaleM": 0.1067,
+            "malePct": 1.74,
+            "femalePct": 1.62
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.1713,
+            "femaleM": 0.1615,
+            "malePct": 2.6,
+            "femalePct": 2.45
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.2131,
+            "femaleM": 0.2019,
+            "malePct": 3.23,
+            "femalePct": 3.06
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.2202,
+            "femaleM": 0.2137,
+            "malePct": 3.34,
+            "femalePct": 3.24
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.2264,
+            "femaleM": 0.2136,
+            "malePct": 3.43,
+            "femalePct": 3.24
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.2202,
+            "femaleM": 0.2111,
+            "malePct": 3.34,
+            "femalePct": 3.2
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.2414,
+            "femaleM": 0.2678,
+            "malePct": 3.66,
+            "femalePct": 4.06
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.2558,
+            "femaleM": 0.2983,
+            "malePct": 3.88,
+            "femalePct": 4.52
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.3175,
+            "femaleM": 0.347,
+            "malePct": 4.82,
+            "femalePct": 5.26
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.3189,
+            "femaleM": 0.3135,
+            "malePct": 4.84,
+            "femalePct": 4.76
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.2535,
+            "femaleM": 0.2494,
+            "malePct": 3.85,
+            "femalePct": 3.78
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.1979,
+            "femaleM": 0.188,
+            "malePct": 3.0,
+            "femalePct": 2.85
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.1252,
+            "femaleM": 0.1094,
+            "malePct": 1.9,
+            "femalePct": 1.66
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.1263,
+            "femaleM": 0.1199,
+            "malePct": 1.92,
+            "femalePct": 1.82
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.1127,
+            "femaleM": 0.1156,
+            "malePct": 1.71,
+            "femalePct": 1.75
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.0774,
+            "femaleM": 0.0924,
+            "malePct": 1.17,
+            "femalePct": 1.4
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.0426,
+            "femaleM": 0.0651,
+            "malePct": 0.65,
+            "femalePct": 0.99
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.0257,
+            "femaleM": 0.057,
+            "malePct": 0.39,
+            "femalePct": 0.86
+          }
+        ]
+      },
+      "2010": {
+        "totalM": 6.745,
+        "maleTotalM": 3.29,
+        "femaleTotalM": 3.455,
+        "maleSharePct": 48.8,
+        "femaleSharePct": 51.2,
+        "youthPct": 12.5,
+        "workingAgePct": 73.9,
+        "seniorPct": 13.6,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.1242,
+            "femaleM": 0.1138,
+            "malePct": 1.84,
+            "femalePct": 1.69
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.1311,
+            "femaleM": 0.1221,
+            "malePct": 1.94,
+            "femalePct": 1.81
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.1815,
+            "femaleM": 0.1715,
+            "malePct": 2.69,
+            "femalePct": 2.54
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.2203,
+            "femaleM": 0.2077,
+            "malePct": 3.27,
+            "femalePct": 3.08
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.2199,
+            "femaleM": 0.2188,
+            "malePct": 3.26,
+            "femalePct": 3.24
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.23,
+            "femaleM": 0.2336,
+            "malePct": 3.41,
+            "femalePct": 3.46
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.2227,
+            "femaleM": 0.2475,
+            "malePct": 3.3,
+            "femalePct": 3.67
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.2379,
+            "femaleM": 0.281,
+            "malePct": 3.53,
+            "femalePct": 4.17
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.2491,
+            "femaleM": 0.2956,
+            "malePct": 3.69,
+            "femalePct": 4.38
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.3069,
+            "femaleM": 0.3381,
+            "malePct": 4.55,
+            "femalePct": 5.01
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.3071,
+            "femaleM": 0.3065,
+            "malePct": 4.55,
+            "femalePct": 4.54
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.2434,
+            "femaleM": 0.243,
+            "malePct": 3.61,
+            "femalePct": 3.6
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.1881,
+            "femaleM": 0.1856,
+            "malePct": 2.79,
+            "femalePct": 2.75
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.1193,
+            "femaleM": 0.1072,
+            "malePct": 1.77,
+            "femalePct": 1.59
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.1167,
+            "femaleM": 0.1169,
+            "malePct": 1.73,
+            "femalePct": 1.73
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.0963,
+            "femaleM": 0.1072,
+            "malePct": 1.43,
+            "femalePct": 1.59
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.0576,
+            "femaleM": 0.0796,
+            "malePct": 0.85,
+            "femalePct": 1.18
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.0378,
+            "femaleM": 0.0797,
+            "malePct": 0.56,
+            "femalePct": 1.18
+          }
+        ]
+      },
+      "2015": {
+        "totalM": 6.97,
+        "maleTotalM": 3.361,
+        "femaleTotalM": 3.609,
+        "maleSharePct": 48.2,
+        "femaleSharePct": 51.8,
+        "youthPct": 11.9,
+        "workingAgePct": 72.2,
+        "seniorPct": 16.0,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.1462,
+            "femaleM": 0.1356,
+            "malePct": 2.1,
+            "femalePct": 1.95
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.145,
+            "femaleM": 0.1342,
+            "malePct": 2.08,
+            "femalePct": 1.93
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.136,
+            "femaleM": 0.1294,
+            "malePct": 1.95,
+            "femalePct": 1.86
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.1866,
+            "femaleM": 0.1752,
+            "malePct": 2.68,
+            "femalePct": 2.51
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.2224,
+            "femaleM": 0.2132,
+            "malePct": 3.19,
+            "femalePct": 3.06
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.2257,
+            "femaleM": 0.2323,
+            "malePct": 3.24,
+            "femalePct": 3.33
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.233,
+            "femaleM": 0.2589,
+            "malePct": 3.34,
+            "femalePct": 3.71
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.225,
+            "femaleM": 0.2658,
+            "malePct": 3.23,
+            "femalePct": 3.81
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.2383,
+            "femaleM": 0.2917,
+            "malePct": 3.42,
+            "femalePct": 4.18
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.2457,
+            "femaleM": 0.2991,
+            "malePct": 3.53,
+            "femalePct": 4.29
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.3034,
+            "femaleM": 0.3368,
+            "malePct": 4.35,
+            "femalePct": 4.83
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.3004,
+            "femaleM": 0.3041,
+            "malePct": 4.31,
+            "femalePct": 4.36
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.234,
+            "femaleM": 0.2379,
+            "malePct": 3.36,
+            "femalePct": 3.41
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.1801,
+            "femaleM": 0.1827,
+            "malePct": 2.58,
+            "femalePct": 2.62
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.1103,
+            "femaleM": 0.1034,
+            "malePct": 1.58,
+            "femalePct": 1.48
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.1012,
+            "femaleM": 0.1083,
+            "malePct": 1.45,
+            "femalePct": 1.55
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.0738,
+            "femaleM": 0.0924,
+            "malePct": 1.06,
+            "femalePct": 1.33
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.0544,
+            "femaleM": 0.1077,
+            "malePct": 0.78,
+            "femalePct": 1.55
+          }
+        ]
+      },
+      "2020": {
+        "totalM": 7.155,
+        "maleTotalM": 3.415,
+        "femaleTotalM": 3.74,
+        "maleSharePct": 47.7,
+        "femaleSharePct": 52.3,
+        "youthPct": 11.7,
+        "workingAgePct": 69.0,
+        "seniorPct": 19.3,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.127,
+            "femaleM": 0.1197,
+            "malePct": 1.78,
+            "femalePct": 1.67
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.1564,
+            "femaleM": 0.1467,
+            "malePct": 2.19,
+            "femalePct": 2.05
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.1472,
+            "femaleM": 0.1389,
+            "malePct": 2.06,
+            "femalePct": 1.94
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.1375,
+            "femaleM": 0.133,
+            "malePct": 1.92,
+            "femalePct": 1.86
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.1826,
+            "femaleM": 0.1748,
+            "malePct": 2.55,
+            "femalePct": 2.44
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.2218,
+            "femaleM": 0.2208,
+            "malePct": 3.1,
+            "femalePct": 3.09
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.231,
+            "femaleM": 0.244,
+            "malePct": 3.23,
+            "femalePct": 3.41
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.2399,
+            "femaleM": 0.2801,
+            "malePct": 3.35,
+            "femalePct": 3.92
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.2334,
+            "femaleM": 0.2861,
+            "malePct": 3.26,
+            "femalePct": 4.0
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.2458,
+            "femaleM": 0.3108,
+            "malePct": 3.44,
+            "femalePct": 4.34
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.2486,
+            "femaleM": 0.3084,
+            "malePct": 3.47,
+            "femalePct": 4.31
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.2967,
+            "femaleM": 0.3409,
+            "malePct": 4.15,
+            "femalePct": 4.76
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.2977,
+            "femaleM": 0.3039,
+            "malePct": 4.16,
+            "femalePct": 4.25
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.2276,
+            "femaleM": 0.2377,
+            "malePct": 3.18,
+            "femalePct": 3.32
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.1688,
+            "femaleM": 0.1737,
+            "malePct": 2.36,
+            "femalePct": 2.43
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.0922,
+            "femaleM": 0.0926,
+            "malePct": 1.29,
+            "femalePct": 1.29
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.0805,
+            "femaleM": 0.0896,
+            "malePct": 1.13,
+            "femalePct": 1.25
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.0801,
+            "femaleM": 0.138,
+            "malePct": 1.12,
+            "femalePct": 1.93
+          }
+        ]
+      },
+      "2024": {
+        "totalM": 7.187,
+        "maleTotalM": 3.415,
+        "femaleTotalM": 3.773,
+        "maleSharePct": 47.5,
+        "femaleSharePct": 52.5,
+        "youthPct": 10.4,
+        "workingAgePct": 65.7,
+        "seniorPct": 23.9,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.0977,
+            "femaleM": 0.0909,
+            "malePct": 1.36,
+            "femalePct": 1.26
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.1349,
+            "femaleM": 0.1272,
+            "malePct": 1.88,
+            "femalePct": 1.77
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.1555,
+            "femaleM": 0.1446,
+            "malePct": 2.16,
+            "femalePct": 2.01
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.1493,
+            "femaleM": 0.1391,
+            "malePct": 2.08,
+            "femalePct": 1.94
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.1541,
+            "femaleM": 0.1504,
+            "malePct": 2.14,
+            "femalePct": 2.09
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.1947,
+            "femaleM": 0.1936,
+            "malePct": 2.71,
+            "femalePct": 2.69
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.2263,
+            "femaleM": 0.2345,
+            "malePct": 3.15,
+            "femalePct": 3.26
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.2322,
+            "femaleM": 0.2542,
+            "malePct": 3.23,
+            "femalePct": 3.54
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.2384,
+            "femaleM": 0.2813,
+            "malePct": 3.32,
+            "femalePct": 3.91
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.2299,
+            "femaleM": 0.2782,
+            "malePct": 3.2,
+            "femalePct": 3.87
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.2457,
+            "femaleM": 0.3138,
+            "malePct": 3.42,
+            "femalePct": 4.37
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.2514,
+            "femaleM": 0.311,
+            "malePct": 3.5,
+            "femalePct": 4.33
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.2995,
+            "femaleM": 0.3417,
+            "malePct": 4.17,
+            "femalePct": 4.75
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.2837,
+            "femaleM": 0.2996,
+            "malePct": 3.95,
+            "femalePct": 4.17
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.2121,
+            "femaleM": 0.2301,
+            "malePct": 2.95,
+            "femalePct": 3.2
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.1393,
+            "femaleM": 0.1516,
+            "malePct": 1.94,
+            "femalePct": 2.11
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.076,
+            "femaleM": 0.0817,
+            "malePct": 1.06,
+            "femalePct": 1.14
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.094,
+            "femaleM": 0.1492,
+            "malePct": 1.31,
+            "femalePct": 2.08
+          }
+        ]
+      },
+      "2025": {
+        "totalM": 7.153,
+        "maleTotalM": 3.397,
+        "femaleTotalM": 3.757,
+        "maleSharePct": 47.5,
+        "femaleSharePct": 52.5,
+        "youthPct": 10.0,
+        "workingAgePct": 65.1,
+        "seniorPct": 24.9,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.0903,
+            "femaleM": 0.0838,
+            "malePct": 1.26,
+            "femalePct": 1.17
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.1292,
+            "femaleM": 0.1217,
+            "malePct": 1.81,
+            "femalePct": 1.7
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.1496,
+            "femaleM": 0.1402,
+            "malePct": 2.09,
+            "femalePct": 1.96
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.1443,
+            "femaleM": 0.1342,
+            "malePct": 2.02,
+            "femalePct": 1.88
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.1507,
+            "femaleM": 0.1454,
+            "malePct": 2.11,
+            "femalePct": 2.03
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.1885,
+            "femaleM": 0.183,
+            "malePct": 2.64,
+            "femalePct": 2.56
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.2262,
+            "femaleM": 0.2259,
+            "malePct": 3.16,
+            "femalePct": 3.16
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.2364,
+            "femaleM": 0.2528,
+            "malePct": 3.3,
+            "femalePct": 3.53
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.2412,
+            "femaleM": 0.2797,
+            "malePct": 3.37,
+            "femalePct": 3.91
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.2311,
+            "femaleM": 0.2829,
+            "malePct": 3.23,
+            "femalePct": 3.95
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.2437,
+            "femaleM": 0.311,
+            "malePct": 3.41,
+            "femalePct": 4.35
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.2443,
+            "femaleM": 0.3114,
+            "malePct": 3.42,
+            "femalePct": 4.35
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.2878,
+            "femaleM": 0.3383,
+            "malePct": 4.02,
+            "femalePct": 4.73
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.2901,
+            "femaleM": 0.3066,
+            "malePct": 4.06,
+            "femalePct": 4.29
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.219,
+            "femaleM": 0.239,
+            "malePct": 3.06,
+            "femalePct": 3.34
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.1547,
+            "femaleM": 0.1685,
+            "malePct": 2.16,
+            "femalePct": 2.36
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.074,
+            "femaleM": 0.0826,
+            "malePct": 1.03,
+            "femalePct": 1.15
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.0955,
+            "femaleM": 0.1497,
+            "malePct": 1.34,
+            "femalePct": 2.09
+          }
+        ]
+      },
+      "2026": {
+        "totalM": 7.163,
+        "maleTotalM": 3.406,
+        "femaleTotalM": 3.756,
+        "maleSharePct": 47.6,
+        "femaleSharePct": 52.4,
+        "youthPct": 9.6,
+        "workingAgePct": 64.8,
+        "seniorPct": 25.6,
+        "brackets": [
+          {
+            "ageGroup": "0-4",
+            "maleM": 0.0835,
+            "femaleM": 0.0768,
+            "malePct": 1.17,
+            "femalePct": 1.07
+          },
+          {
+            "ageGroup": "5-9",
+            "maleM": 0.1245,
+            "femaleM": 0.1157,
+            "malePct": 1.74,
+            "femalePct": 1.62
+          },
+          {
+            "ageGroup": "10-14",
+            "maleM": 0.1495,
+            "femaleM": 0.1384,
+            "malePct": 2.09,
+            "femalePct": 1.93
+          },
+          {
+            "ageGroup": "15-19",
+            "maleM": 0.1496,
+            "femaleM": 0.1391,
+            "malePct": 2.09,
+            "femalePct": 1.94
+          },
+          {
+            "ageGroup": "20-24",
+            "maleM": 0.1473,
+            "femaleM": 0.145,
+            "malePct": 2.06,
+            "femalePct": 2.02
+          },
+          {
+            "ageGroup": "25-29",
+            "maleM": 0.1835,
+            "femaleM": 0.1727,
+            "malePct": 2.56,
+            "femalePct": 2.41
+          },
+          {
+            "ageGroup": "30-34",
+            "maleM": 0.2271,
+            "femaleM": 0.2219,
+            "malePct": 3.17,
+            "femalePct": 3.1
+          },
+          {
+            "ageGroup": "35-39",
+            "maleM": 0.2385,
+            "femaleM": 0.2461,
+            "malePct": 3.33,
+            "femalePct": 3.44
+          },
+          {
+            "ageGroup": "40-44",
+            "maleM": 0.2419,
+            "femaleM": 0.274,
+            "malePct": 3.38,
+            "femalePct": 3.83
+          },
+          {
+            "ageGroup": "45-49",
+            "maleM": 0.2349,
+            "femaleM": 0.2892,
+            "malePct": 3.28,
+            "femalePct": 4.04
+          },
+          {
+            "ageGroup": "50-54",
+            "maleM": 0.2441,
+            "femaleM": 0.3079,
+            "malePct": 3.41,
+            "femalePct": 4.3
+          },
+          {
+            "ageGroup": "55-59",
+            "maleM": 0.2434,
+            "femaleM": 0.3147,
+            "malePct": 3.4,
+            "femalePct": 4.39
+          },
+          {
+            "ageGroup": "60-64",
+            "maleM": 0.2815,
+            "femaleM": 0.3397,
+            "malePct": 3.93,
+            "femalePct": 4.74
+          },
+          {
+            "ageGroup": "65-69",
+            "maleM": 0.2915,
+            "femaleM": 0.3096,
+            "malePct": 4.07,
+            "femalePct": 4.32
+          },
+          {
+            "ageGroup": "70-74",
+            "maleM": 0.2266,
+            "femaleM": 0.2486,
+            "malePct": 3.16,
+            "femalePct": 3.47
+          },
+          {
+            "ageGroup": "75-79",
+            "maleM": 0.1643,
+            "femaleM": 0.1821,
+            "malePct": 2.29,
+            "femalePct": 2.54
+          },
+          {
+            "ageGroup": "80-84",
+            "maleM": 0.0785,
+            "femaleM": 0.0897,
+            "malePct": 1.1,
+            "femalePct": 1.25
+          },
+          {
+            "ageGroup": "85+",
+            "maleM": 0.0959,
+            "femaleM": 0.1453,
+            "malePct": 1.34,
+            "femalePct": 2.03
+          }
+        ]
+      }
+    },
+    "exclFdhSourceName": "C&SD Population Estimates (Table 110-01001A, Mid-Year, Excl. FDH)"
   },
   "vitalStats": {
     "sourceName": "C&SD Vital Events & Divorce Statistics (Tables 115-01011, 115-92001)",

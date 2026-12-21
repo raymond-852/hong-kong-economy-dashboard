@@ -129,10 +129,12 @@ export interface PyramidYearSnapshot {
 
 export interface PopulationPyramidData {
   sourceName: string;
+  exclFdhSourceName?: string;
   origin: DataOrigin;
   years: string[];
   latestYear: string;
   byYear: Record<string, PyramidYearSnapshot>;
+  byYearExclFdh?: Record<string, PyramidYearSnapshot>;
 }
 
 export interface VitalBirthDeathRow {

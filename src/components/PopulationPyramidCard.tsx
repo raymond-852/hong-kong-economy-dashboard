@@ -6,6 +6,7 @@ import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
 type PyramidUnit = 'millions' | 'percent';
+type FdhFilter = 'incl' | 'excl';
 
 function buildPyramidOption(params: {
   snapshot: PyramidYearSnapshot;
@@ -166,8 +167,11 @@ interface PopulationPyramidCardProps {
 
 export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidCardProps) {
   const baselineYear = data.years[0];
+  const hasExclFdh = Boolean(data.byYearExclFdh && Object.keys(data.byYearExclFdh).length > 0);
+
   const [selectedYear, setSelectedYear] = useState<string>(data.latestYear);
   const [unit, setUnit] = useState<PyramidUnit>('millions');
+  const [fdhMode, setFdhMode] = useState<FdhFilter>('incl');
   const [compareBaseline, setCompareBaseline] = useState<boolean>(true);
   const [isCompact, setIsCompact] = useState(false);
 
@@ -175,6 +179,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
   const [expanded, setExpanded] = useState(false);
   const [modalYear, setModalYear] = useState<string>(data.latestYear);
   const [modalUnit, setModalUnit] = useState<PyramidUnit>('millions');
+  const [modalFdhMode, setModalFdhMode] = useState<FdhFilter>('incl');
   const [modalCompare, setModalCompare] = useState<boolean>(true);
   const [modalCompact, setModalCompact] = useState(false);
 
@@ -183,13 +188,20 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
   const modalContainerRef = useRef<HTMLDivElement | null>(null);
   const modalChartRef = useRef<echarts.ECharts | null>(null);
 
-  const snapshot = data.byYear[selectedYear] ?? data.byYear[data.latestYear];
-  const modalSnapshot = data.byYear[modalYear] ?? data.byYear[data.latestYear];
-  const baselineSnapshot = data.byYear[baselineYear];
+  const activeMap = fdhMode === 'excl' && data.byYearExclFdh ? data.byYearExclFdh : data.byYear;
+  const modalActiveMap =
+    modalFdhMode === 'excl' && data.byYearExclFdh ? data.byYearExclFdh : data.byYear;
+
+  const snapshot = activeMap[selectedYear] ?? activeMap[data.latestYear];
+  const baselineSnapshot = activeMap[baselineYear];
+
+  const modalSnapshot = modalActiveMap[modalYear] ?? modalActiveMap[data.latestYear];
+  const modalBaselineSnapshot = modalActiveMap[baselineYear];
 
   const handleOpenExpand = () => {
     setModalYear(selectedYear);
     setModalUnit(unit);
+    setModalFdhMode(fdhMode);
     setModalCompare(compareBaseline);
     setExpanded(true);
   };
@@ -257,7 +269,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
       buildPyramidOption({
         snapshot: modalSnapshot,
         selectedYear: modalYear,
-        baselineSnapshot,
+        baselineSnapshot: modalBaselineSnapshot,
         baselineYear,
         compareBaseline: modalCompare,
         unit: modalUnit,
@@ -265,16 +277,26 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
       }),
       true
     );
-  }, [expanded, modalSnapshot, baselineSnapshot, modalYear, baselineYear, modalCompare, modalUnit, modalCompact]);
+  }, [
+    expanded,
+    modalSnapshot,
+    modalBaselineSnapshot,
+    modalYear,
+    baselineYear,
+    modalCompare,
+    modalUnit,
+    modalCompact,
+  ]);
 
   const handleDownloadCsv = () => {
     if (!modalSnapshot) return;
+    const tag = modalFdhMode === 'excl' ? 'excl_fdh' : 'incl_fdh';
     const headers = [
       'age_group',
-      `male_millions_${modalYear}`,
-      `female_millions_${modalYear}`,
-      `male_pct_${modalYear}`,
-      `female_pct_${modalYear}`,
+      `male_millions_${modalYear}_${tag}`,
+      `female_millions_${modalYear}_${tag}`,
+      `male_pct_${modalYear}_${tag}`,
+      `female_pct_${modalYear}_${tag}`,
     ];
     const rows = modalSnapshot.brackets.map((b) => [
       b.ageGroup,
@@ -283,10 +305,13 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
       b.malePct,
       b.femalePct,
     ]);
-    downloadCsv(headers, rows, `hong-kong-population-pyramid-${modalYear}`);
+    downloadCsv(headers, rows, `hong-kong-population-pyramid-${modalYear}-${tag}`);
   };
 
   if (!snapshot) return null;
+
+  const activeSourceLabel =
+    fdhMode === 'excl' && data.exclFdhSourceName ? data.exclFdhSourceName : data.sourceName;
 
   const renderKpiStrip = (snap: PyramidYearSnapshot, yr: string) => (
     <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -336,7 +361,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
     <>
       <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6 lg:col-span-2">
         {/* Header Row */}
-        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
           <div>
             <button
               type="button"
@@ -347,11 +372,40 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
               <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-teal-600" />
             </button>
             <p className="mt-0.5 text-xs text-slate-500">
-              5-year age &amp; sex structure (Total: <strong>{snapshot.totalM.toFixed(2)}M</strong>) · Compare demographic aging against {baselineYear} baseline
+              5-year age &amp; sex structure (Total: <strong>{snapshot.totalM.toFixed(2)}M</strong>,{' '}
+              <strong>{fdhMode === 'excl' ? 'Excl. Foreign Domestic Helpers' : 'Incl. Foreign Domestic Helpers'}</strong>) · Compare against {baselineYear} baseline
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Incl. FDH | Excl. FDH Filter */}
+            {hasExclFdh && (
+              <div
+                className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold"
+                role="group"
+                aria-label="Foreign domestic helpers filter"
+              >
+                <button
+                  type="button"
+                  onClick={() => setFdhMode('incl')}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    fdhMode === 'incl' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Incl. FDH
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFdhMode('excl')}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    fdhMode === 'excl' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Excl. FDH
+                </button>
+              </div>
+            )}
+
             <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
               <button
                 type="button"
@@ -427,7 +481,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
             <Database className="h-3.5 w-3.5 text-slate-400" />
             <span className="font-semibold text-slate-600">{data.origin}</span>
             <span className="text-slate-300">•</span>
-            <span>{data.sourceName}</span>
+            <span>{activeSourceLabel}</span>
           </div>
           <span className="inline-flex items-center gap-1 font-semibold text-indigo-700">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
@@ -440,10 +494,17 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
       <ChartModalShell
         open={expanded}
         title={`Hong Kong Population Pyramid (${modalYear} Mid-Year)`}
-        subtitle={`5-year age & sex structure (Total: ${modalSnapshot?.totalM.toFixed(2) ?? '—'}M) · Baseline comparison against ${baselineYear}`}
+        subtitle={`5-year age & sex structure (Total: ${modalSnapshot?.totalM.toFixed(2) ?? '—'}M · ${
+          modalFdhMode === 'excl' ? 'Excl. Foreign Domestic Helpers' : 'Incl. Foreign Domestic Helpers'
+        }) · Baseline comparison against ${baselineYear}`}
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
-        onDownloadPng={() => downloadChartPng(modalChartRef.current, `population-pyramid-${modalYear}`)}
+        onDownloadPng={() =>
+          downloadChartPng(
+            modalChartRef.current,
+            `population-pyramid-${modalYear}-${modalFdhMode === 'excl' ? 'excl-fdh' : 'incl-fdh'}`
+          )
+        }
         onDownloadCsv={handleDownloadCsv}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/90 p-3 ring-1 ring-inset ring-slate-200/70">
@@ -464,6 +525,29 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {hasExclFdh && (
+              <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setModalFdhMode('incl')}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    modalFdhMode === 'incl' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                  }`}
+                >
+                  Incl. FDH
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalFdhMode('excl')}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    modalFdhMode === 'excl' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600'
+                  }`}
+                >
+                  Excl. FDH
+                </button>
+              </div>
+            )}
+
             <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
               <button
                 type="button"
