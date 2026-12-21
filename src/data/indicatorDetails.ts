@@ -39,6 +39,26 @@ export const POPULATION_PYRAMID_DETAIL: IndicatorDetail = {
   scoringRole: 'Structural demographic context (non-scored hero)',
 };
 
+export const POPULATION_PROJECTION_DETAIL: IndicatorDetail = {
+  id: 'population_projection',
+  title: 'Hong Kong Population Trend & Official Projection by Sex (2000–2046)',
+  subtitle: 'Historical mid-year Male, Female & Total population bridged to official C&SD projections',
+  whatItMeasures:
+    'Tracks Hong Kong’s mid-year Total, Male, and Female resident population from 2000 to the latest actual year (solid lines), bridged seamlessly to C&SD’s official 20-year population projections through 2046 (dashed lines).',
+  calculationMethod:
+    'Combines actual Mid-Year Population Estimates (C&SD Table 110-01001) through the latest historical year with C&SD’s Hong Kong Population Projections (Table 150-11001) for all subsequent years through 2046 (scaled from thousands to Millions).',
+  businessImplication:
+    'Despite negative natural balance, C&SD projects Hong Kong’s resident population to expand toward 8.19M by 2046 on sustained net migration and talent inflows, with Female population growing substantially faster than Male population—informing long-horizon housing, healthcare, insurance, and retail planning.',
+  keyThreshold: 'Projected 2046 Total: 8.19M (Female 4.65M vs. Male 3.54M)',
+  specialNote:
+    'Years after the latest actual mid-year estimate (2027–2046, shaded indigo/dashed) are official C&SD projections (including Foreign Domestic Helpers) based on baseline fertility, mortality, and net-migration assumptions.',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 110-01001 & 150-11001',
+  frequency: 'Annual (Mid-Year Actual + Projected)',
+  origin: 'C&SD API',
+  scoringRole: 'Long-term structural demographic outlook (non-scored)',
+};
+
 export const VITAL_BIRTHS_DETAIL: IndicatorDetail = {
   id: 'vital_births_deaths',
   title: 'Registered Births, Deaths & Natural Balance',

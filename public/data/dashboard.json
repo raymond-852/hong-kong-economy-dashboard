@@ -45539,5 +45539,389 @@
         "divorceToMarriagePct": 30.3
       }
     ]
+  },
+  "populationProjection": {
+    "sourceName": "C&SD Population Estimates & Projections (Tables 110-01001 & 150-11001, Mid-Year)",
+    "origin": "C&SD API",
+    "lastActualYear": "2026",
+    "lastProjectedYear": "2046",
+    "rows": [
+      {
+        "year": "2000",
+        "projected": false,
+        "totalM": 6.665,
+        "maleM": 3.276,
+        "femaleM": 3.389,
+        "femaleSharePct": 50.8
+      },
+      {
+        "year": "2001",
+        "projected": false,
+        "totalM": 6.714,
+        "maleM": 3.282,
+        "femaleM": 3.432,
+        "femaleSharePct": 51.1
+      },
+      {
+        "year": "2002",
+        "projected": false,
+        "totalM": 6.744,
+        "maleM": 3.28,
+        "femaleM": 3.465,
+        "femaleSharePct": 51.4
+      },
+      {
+        "year": "2003",
+        "projected": false,
+        "totalM": 6.731,
+        "maleM": 3.259,
+        "femaleM": 3.472,
+        "femaleSharePct": 51.6
+      },
+      {
+        "year": "2004",
+        "projected": false,
+        "totalM": 6.784,
+        "maleM": 3.267,
+        "femaleM": 3.517,
+        "femaleSharePct": 51.8
+      },
+      {
+        "year": "2005",
+        "projected": false,
+        "totalM": 6.813,
+        "maleM": 3.264,
+        "femaleM": 3.549,
+        "femaleSharePct": 52.1
+      },
+      {
+        "year": "2006",
+        "projected": false,
+        "totalM": 6.857,
+        "maleM": 3.27,
+        "femaleM": 3.587,
+        "femaleSharePct": 52.3
+      },
+      {
+        "year": "2007",
+        "projected": false,
+        "totalM": 6.916,
+        "maleM": 3.284,
+        "femaleM": 3.632,
+        "femaleSharePct": 52.5
+      },
+      {
+        "year": "2008",
+        "projected": false,
+        "totalM": 6.958,
+        "maleM": 3.29,
+        "femaleM": 3.668,
+        "femaleSharePct": 52.7
+      },
+      {
+        "year": "2009",
+        "projected": false,
+        "totalM": 6.973,
+        "maleM": 3.285,
+        "femaleM": 3.688,
+        "femaleSharePct": 52.9
+      },
+      {
+        "year": "2010",
+        "projected": false,
+        "totalM": 7.024,
+        "maleM": 3.294,
+        "femaleM": 3.73,
+        "femaleSharePct": 53.1
+      },
+      {
+        "year": "2011",
+        "projected": false,
+        "totalM": 7.072,
+        "maleM": 3.303,
+        "femaleM": 3.769,
+        "femaleSharePct": 53.3
+      },
+      {
+        "year": "2012",
+        "projected": false,
+        "totalM": 7.15,
+        "maleM": 3.327,
+        "femaleM": 3.823,
+        "femaleSharePct": 53.5
+      },
+      {
+        "year": "2013",
+        "projected": false,
+        "totalM": 7.179,
+        "maleM": 3.33,
+        "femaleM": 3.849,
+        "femaleSharePct": 53.6
+      },
+      {
+        "year": "2014",
+        "projected": false,
+        "totalM": 7.229,
+        "maleM": 3.345,
+        "femaleM": 3.885,
+        "femaleSharePct": 53.7
+      },
+      {
+        "year": "2015",
+        "projected": false,
+        "totalM": 7.291,
+        "maleM": 3.366,
+        "femaleM": 3.926,
+        "femaleSharePct": 53.8
+      },
+      {
+        "year": "2016",
+        "projected": false,
+        "totalM": 7.337,
+        "maleM": 3.375,
+        "femaleM": 3.961,
+        "femaleSharePct": 54.0
+      },
+      {
+        "year": "2017",
+        "projected": false,
+        "totalM": 7.393,
+        "maleM": 3.394,
+        "femaleM": 4.0,
+        "femaleSharePct": 54.1
+      },
+      {
+        "year": "2018",
+        "projected": false,
+        "totalM": 7.453,
+        "maleM": 3.411,
+        "femaleM": 4.041,
+        "femaleSharePct": 54.2
+      },
+      {
+        "year": "2019",
+        "projected": false,
+        "totalM": 7.508,
+        "maleM": 3.424,
+        "femaleM": 4.084,
+        "femaleSharePct": 54.4
+      },
+      {
+        "year": "2020",
+        "projected": false,
+        "totalM": 7.481,
+        "maleM": 3.417,
+        "femaleM": 4.064,
+        "femaleSharePct": 54.3
+      },
+      {
+        "year": "2021",
+        "projected": false,
+        "totalM": 7.413,
+        "maleM": 3.382,
+        "femaleM": 4.031,
+        "femaleSharePct": 54.4
+      },
+      {
+        "year": "2022",
+        "projected": false,
+        "totalM": 7.346,
+        "maleM": 3.354,
+        "femaleM": 3.992,
+        "femaleSharePct": 54.3
+      },
+      {
+        "year": "2023",
+        "projected": false,
+        "totalM": 7.536,
+        "maleM": 3.435,
+        "femaleM": 4.101,
+        "femaleSharePct": 54.4
+      },
+      {
+        "year": "2024",
+        "projected": false,
+        "totalM": 7.524,
+        "maleM": 3.418,
+        "femaleM": 4.106,
+        "femaleSharePct": 54.6
+      },
+      {
+        "year": "2025",
+        "projected": false,
+        "totalM": 7.499,
+        "maleM": 3.4,
+        "femaleM": 4.099,
+        "femaleSharePct": 54.7
+      },
+      {
+        "year": "2026",
+        "projected": false,
+        "totalM": 7.518,
+        "maleM": 3.411,
+        "femaleM": 4.107,
+        "femaleSharePct": 54.6
+      },
+      {
+        "year": "2027",
+        "projected": true,
+        "totalM": 7.639,
+        "maleM": 3.458,
+        "femaleM": 4.181,
+        "femaleSharePct": 54.7
+      },
+      {
+        "year": "2028",
+        "projected": true,
+        "totalM": 7.684,
+        "maleM": 3.473,
+        "femaleM": 4.212,
+        "femaleSharePct": 54.8
+      },
+      {
+        "year": "2029",
+        "projected": true,
+        "totalM": 7.731,
+        "maleM": 3.487,
+        "femaleM": 4.244,
+        "femaleSharePct": 54.9
+      },
+      {
+        "year": "2030",
+        "projected": true,
+        "totalM": 7.777,
+        "maleM": 3.502,
+        "femaleM": 4.275,
+        "femaleSharePct": 55.0
+      },
+      {
+        "year": "2031",
+        "projected": true,
+        "totalM": 7.82,
+        "maleM": 3.514,
+        "femaleM": 4.306,
+        "femaleSharePct": 55.1
+      },
+      {
+        "year": "2032",
+        "projected": true,
+        "totalM": 7.862,
+        "maleM": 3.526,
+        "femaleM": 4.337,
+        "femaleSharePct": 55.2
+      },
+      {
+        "year": "2033",
+        "projected": true,
+        "totalM": 7.904,
+        "maleM": 3.536,
+        "femaleM": 4.367,
+        "femaleSharePct": 55.3
+      },
+      {
+        "year": "2034",
+        "projected": true,
+        "totalM": 7.945,
+        "maleM": 3.548,
+        "femaleM": 4.397,
+        "femaleSharePct": 55.3
+      },
+      {
+        "year": "2035",
+        "projected": true,
+        "totalM": 7.988,
+        "maleM": 3.559,
+        "femaleM": 4.429,
+        "femaleSharePct": 55.4
+      },
+      {
+        "year": "2036",
+        "projected": true,
+        "totalM": 8.022,
+        "maleM": 3.564,
+        "femaleM": 4.458,
+        "femaleSharePct": 55.6
+      },
+      {
+        "year": "2037",
+        "projected": true,
+        "totalM": 8.057,
+        "maleM": 3.569,
+        "femaleM": 4.488,
+        "femaleSharePct": 55.7
+      },
+      {
+        "year": "2038",
+        "projected": true,
+        "totalM": 8.089,
+        "maleM": 3.571,
+        "femaleM": 4.517,
+        "femaleSharePct": 55.8
+      },
+      {
+        "year": "2039",
+        "projected": true,
+        "totalM": 8.115,
+        "maleM": 3.572,
+        "femaleM": 4.543,
+        "femaleSharePct": 56.0
+      },
+      {
+        "year": "2040",
+        "projected": true,
+        "totalM": 8.137,
+        "maleM": 3.572,
+        "femaleM": 4.566,
+        "femaleSharePct": 56.1
+      },
+      {
+        "year": "2041",
+        "projected": true,
+        "totalM": 8.155,
+        "maleM": 3.57,
+        "femaleM": 4.585,
+        "femaleSharePct": 56.2
+      },
+      {
+        "year": "2042",
+        "projected": true,
+        "totalM": 8.169,
+        "maleM": 3.567,
+        "femaleM": 4.602,
+        "femaleSharePct": 56.3
+      },
+      {
+        "year": "2043",
+        "projected": true,
+        "totalM": 8.18,
+        "maleM": 3.562,
+        "femaleM": 4.617,
+        "femaleSharePct": 56.4
+      },
+      {
+        "year": "2044",
+        "projected": true,
+        "totalM": 8.187,
+        "maleM": 3.557,
+        "femaleM": 4.63,
+        "femaleSharePct": 56.6
+      },
+      {
+        "year": "2045",
+        "projected": true,
+        "totalM": 8.191,
+        "maleM": 3.55,
+        "femaleM": 4.641,
+        "femaleSharePct": 56.7
+      },
+      {
+        "year": "2046",
+        "projected": true,
+        "totalM": 8.19,
+        "maleM": 3.541,
+        "femaleM": 4.649,
+        "femaleSharePct": 56.8
+      }
+    ]
   }
 }

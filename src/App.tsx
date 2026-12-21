@@ -11,6 +11,7 @@ import type {
 import {
   COMPOSITE_SCORE_DETAIL,
   getIndicatorDetail,
+  POPULATION_PROJECTION_DETAIL,
   POPULATION_PYRAMID_DETAIL,
   VITAL_BIRTHS_DETAIL,
   VITAL_MARRIAGES_DETAIL,
@@ -21,6 +22,7 @@ import { ChartDetailModal } from './components/ChartDetailModal';
 import { DataPipelineModal } from './components/DataPipelineModal';
 import { EventDetailModal } from './components/EventDetailModal';
 import { IndustryIcon } from './components/IndustryIcon';
+import { PopulationProjectionCard } from './components/PopulationProjectionCard';
 import { PopulationPyramidCard } from './components/PopulationPyramidCard';
 import { ScorecardGrid } from './components/ScorecardGrid';
 import { SectorComparisonChart } from './components/SectorComparisonChart';
@@ -428,6 +430,13 @@ export default function App() {
                 <PopulationPyramidCard
                   data={data.populationPyramid}
                   onOpenDetail={() => setActiveDetail(POPULATION_PYRAMID_DETAIL)}
+                />
+              )}
+
+              {activeIndustry.id === 'population_labor' && data.populationProjection && (
+                <PopulationProjectionCard
+                  data={data.populationProjection}
+                  onOpenDetail={() => setActiveDetail(POPULATION_PROJECTION_DETAIL)}
                 />
               )}
 

@@ -188,6 +188,23 @@ export interface DashboardMeta {
   localAttentionReasons: string[];
 }
 
+export interface PopulationTrendRow {
+  year: string;
+  projected: boolean;
+  totalM: number;
+  maleM: number;
+  femaleM: number;
+  femaleSharePct: number;
+}
+
+export interface PopulationProjectionData {
+  sourceName: string;
+  origin: DataOrigin;
+  lastActualYear: string;
+  lastProjectedYear: string;
+  rows: PopulationTrendRow[];
+}
+
 export interface DashboardPayload {
   meta: DashboardMeta;
   industries: IndustryMeta[];
@@ -195,6 +212,7 @@ export interface DashboardPayload {
   series: SeriesItem[];
   localConnectors: LocalConnector[];
   populationPyramid?: PopulationPyramidData;
+  populationProjection?: PopulationProjectionData;
   vitalStats?: VitalStatsData;
 }
 

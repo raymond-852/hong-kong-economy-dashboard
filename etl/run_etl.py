@@ -373,6 +373,82 @@ def build_population_pyramid(
     return result
 
 
+def build_population_projection(
+    rows_110: list[dict[str, Any]],
+    rows_150: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Build annual Mid-Year Actual (2000-Latest, Table 110-01001) + Official Projected (Table 150-11001) Population by Sex."""
+    def parse_totals(rows: list[dict[str, Any]], expected_sv: str, min_yr: int) -> dict[str, dict[str, float]]:
+        out: dict[str, dict[str, float]] = {}
+        for r in rows:
+            p = str(r.get("period", ""))
+            if len(p) != 6 or not p.endswith("06"):
+                continue
+            yr = p[:4]
+            if not yr.isdigit() or int(yr) < min_yr:
+                continue
+            if str(r.get("AGE", "")).strip() != "":
+                continue
+            sex = str(r.get("SEX", "")).strip()
+            if sex not in ("", "M", "F"):
+                continue
+            sv_desc = str(r.get("svDesc", ""))
+            if r.get("sv") != expected_sv or "%" in sv_desc or "share" in sv_desc.lower() or "change" in sv_desc.lower():
+                continue
+            val = safe_float(r.get("figure"))
+            if val is None:
+                continue
+            out.setdefault(yr, {})[sex or "T"] = val
+        return out
+
+    actual_map = parse_totals(rows_110, "POP", 2000)
+    proj_map = parse_totals(rows_150, "POPRJ", 2020)
+    if not actual_map:
+        return None
+
+    last_actual_yr = max(actual_map.keys())
+    rows_out: list[dict[str, Any]] = []
+
+    def append_row(yr: str, rec: dict[str, float], is_proj: bool) -> None:
+        m = rec.get("M")
+        f = rec.get("F")
+        t = rec.get("T")
+        if m is None or f is None:
+            return
+        if t is None:
+            t = m + f
+        div = 1_000_000.0 if t > 1_000_000 else 1_000.0
+        m_m = round(m / div, 3)
+        f_m = round(f / div, 3)
+        t_m = round(t / div, 3)
+        rows_out.append({
+            "year": yr,
+            "projected": is_proj,
+            "totalM": t_m,
+            "maleM": m_m,
+            "femaleM": f_m,
+            "femaleSharePct": round((f_m / t_m) * 100.0, 1) if t_m > 0 else 50.0,
+        })
+
+    for yr in sorted(actual_map.keys()):
+        append_row(yr, actual_map[yr], False)
+    for yr in sorted(proj_map.keys()):
+        if yr > last_actual_yr:
+            append_row(yr, proj_map[yr], True)
+
+    if not rows_out:
+        return None
+
+    proj_years = [r["year"] for r in rows_out if r["projected"]]
+    return {
+        "sourceName": "C&SD Population Estimates & Projections (Tables 110-01001 & 150-11001, Mid-Year)",
+        "origin": "C&SD API",
+        "lastActualYear": last_actual_yr,
+        "lastProjectedYear": proj_years[-1] if proj_years else last_actual_yr,
+        "rows": rows_out,
+    }
+
+
 def build_vital_stats(
     rows_115: list[dict[str, Any]],
     rows_div: list[dict[str, Any]],
@@ -592,7 +668,7 @@ def main() -> None:
         "310-31003", "510-60001A", "510-60002", "330-41001", "660-69001",
         "410-50001", "410-50032", "410-92011", "410-55290", "710-86001",
         "615-66001", "620-67001", "620-67002", "650-80001", "650-80006",
-        "650-80004", "625-68001", "625-68004", "215-16010", "110-01001", "110-01001A",
+        "650-80004", "625-68001", "625-68004", "215-16010", "110-01001", "110-01001A", "150-11001",
         "115-01011", "115-01016", "115-92001", "210-06101", "310-34101",
         "645-75023", "645-92111",
     ]
@@ -1478,8 +1554,9 @@ def main() -> None:
             extra_specs=[{"name": f"{bench_name} (2019=100)", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": bench_idx}] if bench_idx else None,
         ))
 
-    # Build Population Pyramid & Vital Stats
+    # Build Population Pyramid, Population Trend + Projection by Sex & Vital Stats
     pop_pyramid = build_population_pyramid(csd_data["110-01001"], csd_data.get("110-01001A")) or prev_payload.get("populationPyramid")
+    pop_projection = build_population_projection(csd_data["110-01001"], csd_data.get("150-11001", [])) or prev_payload.get("populationProjection")
     vital_stats = build_vital_stats(csd_data["115-01011"], csd_data["115-92001"]) or prev_payload.get("vitalStats")
 
     # Compute sector scorecards
@@ -1545,6 +1622,8 @@ def main() -> None:
     }
     if pop_pyramid:
         dashboard_payload["populationPyramid"] = pop_pyramid
+    if pop_projection:
+        dashboard_payload["populationProjection"] = pop_projection
     if vital_stats:
         dashboard_payload["vitalStats"] = vital_stats
 
