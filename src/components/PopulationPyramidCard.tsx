@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Info, Maximize2 } from 'lucide-react';
 import type { PopulationPyramidData, PyramidYearSnapshot } from '../types';
@@ -16,9 +16,20 @@ function buildPyramidOption(params: {
   compareBaseline: boolean;
   unit: PyramidUnit;
   isCompact: boolean;
+  fixedBoundM: number;
+  fixedBoundPct: number;
 }): echarts.EChartsOption {
-  const { snapshot, selectedYear, baselineSnapshot, baselineYear, compareBaseline, unit, isCompact } =
-    params;
+  const {
+    snapshot,
+    selectedYear,
+    baselineSnapshot,
+    baselineYear,
+    compareBaseline,
+    unit,
+    isCompact,
+    fixedBoundM,
+    fixedBoundPct,
+  } = params;
 
   const ageLabels = snapshot.brackets.map((b) => b.ageGroup);
   const maleVals = snapshot.brackets.map((b) => (unit === 'millions' ? -b.maleM : -b.malePct));
@@ -32,15 +43,15 @@ function buildPyramidOption(params: {
     ? baselineSnapshot!.brackets.map((b) => (unit === 'millions' ? b.femaleM : b.femalePct))
     : [];
 
-  const allAbs = [
-    ...maleVals.map(Math.abs),
-    ...femaleVals.map(Math.abs),
-    ...baseMaleVals.map(Math.abs),
-    ...baseFemaleVals.map(Math.abs),
-  ];
-  const maxVal = Math.max(...allAbs, 0.1);
-  const axisBound =
-    unit === 'millions' ? Math.ceil(maxVal * 1.15 * 10) / 10 : Math.ceil(maxVal * 1.15);
+  const axisBound = unit === 'millions' ? fixedBoundM : fixedBoundPct;
+  const axisInterval =
+    unit === 'millions'
+      ? isCompact
+        ? Number((axisBound / 2).toFixed(2))
+        : Number((axisBound / 4).toFixed(2))
+      : isCompact
+        ? Math.max(2, Math.ceil(axisBound / 2))
+        : Math.max(1, Math.round(axisBound / 3));
 
   const seriesList: echarts.SeriesOption[] = [
     {
@@ -131,7 +142,7 @@ function buildPyramidOption(params: {
       type: 'value',
       min: -axisBound,
       max: axisBound,
-      splitNumber: isCompact ? 4 : 6,
+      interval: axisInterval,
       splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
       axisLabel: {
         color: '#64748b',
@@ -192,6 +203,28 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
   const modalActiveMap =
     modalFdhMode === 'excl' && data.byYearExclFdh ? data.byYearExclFdh : data.byYear;
 
+  // Compute global fixed X-axis bounds across ALL years and BOTH Incl. FDH & Excl. FDH
+  // so toggling Incl./Excl. FDH or switching years never shifts the X-axis scale or ticks.
+  const { fixedBoundM, fixedBoundPct } = useMemo(() => {
+    let maxM = 0.1;
+    let maxPct = 2;
+    const allMaps = [data.byYear, ...(data.byYearExclFdh ? [data.byYearExclFdh] : [])];
+    for (const mp of allMaps) {
+      for (const snap of Object.values(mp)) {
+        for (const b of snap.brackets) {
+          if (b.maleM > maxM) maxM = b.maleM;
+          if (b.femaleM > maxM) maxM = b.femaleM;
+          if (b.malePct > maxPct) maxPct = b.malePct;
+          if (b.femalePct > maxPct) maxPct = b.femalePct;
+        }
+      }
+    }
+    return {
+      fixedBoundM: Math.ceil(maxM * 1.05 * 10) / 10, // e.g., 0.3708M -> 0.40M (ticks: 0.10M steps)
+      fixedBoundPct: Math.ceil((maxPct * 1.05) / 2) * 2, // e.g., 5.50% -> 6% (ticks: 2% steps)
+    };
+  }, [data.byYear, data.byYearExclFdh]);
+
   const snapshot = activeMap[selectedYear] ?? activeMap[data.latestYear];
   const baselineSnapshot = activeMap[baselineYear];
 
@@ -237,10 +270,22 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
         compareBaseline,
         unit,
         isCompact,
+        fixedBoundM,
+        fixedBoundPct,
       }),
       true
     );
-  }, [snapshot, baselineSnapshot, selectedYear, baselineYear, compareBaseline, unit, isCompact]);
+  }, [
+    snapshot,
+    baselineSnapshot,
+    selectedYear,
+    baselineYear,
+    compareBaseline,
+    unit,
+    isCompact,
+    fixedBoundM,
+    fixedBoundPct,
+  ]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -274,6 +319,8 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
         compareBaseline: modalCompare,
         unit: modalUnit,
         isCompact: modalCompact,
+        fixedBoundM,
+        fixedBoundPct,
       }),
       true
     );
@@ -286,6 +333,8 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
     modalCompare,
     modalUnit,
     modalCompact,
+    fixedBoundM,
+    fixedBoundPct,
   ]);
 
   const handleDownloadCsv = () => {
