@@ -1,0 +1,5 @@
+date,value
+# Optional Local CSV Drop Template: Insurance Authority Quarterly Long-Term New Office Premiums (HK$B)
+# Format: YYYY-Q1..YYYY-Q4, numeric value in HK$ Billions
+# Source: https://www.ia.org.hk/en/infocenter/statistics/market_2.html
+# Example: 2025-Q1,93.4

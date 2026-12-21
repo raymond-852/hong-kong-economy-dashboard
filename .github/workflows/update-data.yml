@@ -1,0 +1,130 @@
+name: Automated Hong Kong Data Refresh
+
+on:
+  schedule:
+    # Weekly Monday 02:00 UTC + Monthly HK statistical release windows (1st & 15th 03:00 UTC)
+    - cron: '0 2 * * 1'
+    - cron: '0 3 1,15 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+jobs:
+  refresh-data:
+    runs-on: ubuntu-latest
+    outputs:
+      data_pushed: ${{ steps.commit.outputs.pushed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Cloud ETL
+        run: python3 etl/run_etl.py --mode cloud
+
+      - name: Inspect ETL status
+        id: status
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          with open("public/data/etl_status.json") as fp:
+              st = json.load(fp)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"new_updates={len(st.get('newDataUpdates', []))}\n")
+              out.write(f"needs_attention={'true' if st.get('needsLocalAttention') else 'false'}\n")
+          EOF
+
+      - name: Commit and push updated data
+        id: commit
+        run: |
+          if [[ "${{ steps.status.outputs.new_updates }}" -gt 0 || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/data/dashboard.json public/data/etl_status.json
+            if git diff --cached --quiet; then
+              echo "pushed=false" >> "$GITHUB_OUTPUT"
+            else
+              git commit -m "chore(data): automated Hong Kong cloud ETL refresh ($(date -u '+%Y-%m-%d'))"
+              git push
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Manage data-refresh-needed Issue Alert
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const st = JSON.parse(fs.readFileSync('public/data/etl_status.json', 'utf8'));
+            const { owner, repo } = context.repo;
+            const label = 'data-refresh-needed';
+
+            const issues = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: label,
+            });
+            const existing = issues.data[0];
+
+            if (st.needsLocalAttention) {
+              const reasons = (st.localAttentionReasons || []).map((r) => `- ${r}`).join('\n');
+              const body = [
+                '### Hong Kong Economy Pulse — Local ETL Attention Needed',
+                '',
+                `Generated at: \`${st.generatedAt}\` (mode: \`${st.etlMode}\`)`,
+                '',
+                '#### Reasons:',
+                reasons || '- One or more feeds are stale or missing.',
+                '',
+                '#### How to refresh locally:',
+                '```bash',
+                './scripts/run_local_etl.sh --push',
+                '```',
+              ].join('\n');
+
+              if (existing) {
+                await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+              } else {
+                await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title: 'Data Refresh Needed: Hong Kong Economy Pulse',
+                  body,
+                  labels: [label],
+                  assignees: [owner],
+                });
+              }
+            } else if (existing) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body: `All tracked Hong Kong data series are now fresh as of \`${st.generatedAt}\`. Closing automatically.`,
+              });
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existing.number,
+                state: 'closed',
+              });
+            }
+
+  deploy:
+    needs: refresh-data
+    if: needs.refresh-data.outputs.data_pushed == 'true'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

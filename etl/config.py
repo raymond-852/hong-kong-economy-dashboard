@@ -1,0 +1,277 @@
+"""
+Hong Kong Economy Pulse — 100% Config-Driven Sector, Series & Connector Registry.
+Every tab, series metadata, scoring weight, polarity, and HKEX equity basket lives here.
+"""
+
+COUNTRY_NAME = "Hong Kong"
+CURRENCY_CODE = "HKD"
+MIN_YEAR = 2015
+
+# 11 tabs in display order: Macro -> 8 Approved HK Industries -> Personal Debt -> Population
+INDUSTRIES = [
+    {
+        "id": "macro",
+        "name": "Macro Economy",
+        "shortName": "Macro",
+        "icon": "Globe",
+        "accent": "#2563eb",
+        "description": "Real GDP growth, CPI inflation, HIBOR & lending rates, USD/HKD peg, business sentiment, and Hang Seng Index.",
+    },
+    {
+        "id": "finance",
+        "name": "Banking & Capital Markets",
+        "shortName": "Finance",
+        "icon": "Landmark",
+        "accent": "#0284c7",
+        "description": "HKMA banking deposits & loans, liquidity, HKEX market cap & equity fundraising, and banking receipts.",
+    },
+    {
+        "id": "insurance",
+        "name": "Insurance",
+        "shortName": "Insurance",
+        "icon": "ShieldCheck",
+        "accent": "#4f46e5",
+        "description": "Insurance business receipts, life & non-life underwriting premiums, licensed intermediary footprint, and HKEX insurers.",
+    },
+    {
+        "id": "trade_logistics",
+        "name": "Trading & Logistics",
+        "shortName": "Trade & Logistics",
+        "icon": "Ship",
+        "accent": "#0891b2",
+        "description": "Merchandise exports/imports, HKIA air cargo, port container TEUs, trade/transport receipts, and logistics bellwethers.",
+    },
+    {
+        "id": "tech_ai",
+        "name": "IT, AI & Data Centers",
+        "shortName": "Tech & AI",
+        "icon": "Cpu",
+        "accent": "#7c3aed",
+        "description": "AI hardware & semiconductor transhipment (SITC 75+77), IT & ICT business receipts, R&D spend, and data-center/AI equities.",
+    },
+    {
+        "id": "property",
+        "name": "Property & Construction",
+        "shortName": "Property",
+        "icon": "Building2",
+        "accent": "#d97706",
+        "description": "RVD residential, Grade A office & retail indices, construction output, property bank lending, and HK developer/REIT equities.",
+    },
+    {
+        "id": "retail",
+        "name": "Retail & Consumption",
+        "shortName": "Retail",
+        "icon": "ShoppingBag",
+        "accent": "#db2777",
+        "description": "Monthly retail sales value & volume, luxury vs. supermarkets split, outbound resident leakage, and retail equities.",
+    },
+    {
+        "id": "tourism",
+        "name": "Tourism & Hospitality",
+        "shortName": "Tourism",
+        "icon": "Plane",
+        "accent": "#059669",
+        "description": "Mainland vs. non-Mainland visitor arrivals, hotel occupancy rates, accommodation receipts, per-capita spending, and aviation/hotels.",
+    },
+    {
+        "id": "fnb",
+        "name": "Food & Beverage",
+        "shortName": "F&B",
+        "icon": "UtensilsCrossed",
+        "accent": "#ea580c",
+        "description": "Restaurant receipts by dining format, weekend northbound vs. southbound cross-border flows, restaurant establishment counts, and F&B equities.",
+    },
+    {
+        "id": "personal_debt",
+        "name": "Personal Debt",
+        "shortName": "Personal Debt",
+        "icon": "CreditCard",
+        "accent": "#be123c",
+        "description": "BIS household debt-to-GDP & debt service ratio, negative-equity mortgages, mortgage drawdowns/delinquency, and credit card stress.",
+    },
+    {
+        "id": "population_labor",
+        "name": "Population",
+        "shortName": "Population",
+        "icon": "Users",
+        "accent": "#0f766e",
+        "description": "5-year age/sex population pyramid, vital births/deaths & marriages/divorces, fertility rate, unemployment, and labour force.",
+    },
+]
+
+# HKEX Corporate Bellwether Baskets (rebased to 2019=100; newer IPOs chain-linked on listing)
+EQUITY_BASKETS = {
+    "finance_hkex_basket": {
+        "industry": "finance",
+        "title": "Banking & Markets HKEX Basket vs. HSI",
+        "subtitle": "Equal-weighted HKEX banking & exchange leaders (2019=100)",
+        "tickers": [
+            ("HSBC", "0005.HK"),
+            ("HKEX", "0388.HK"),
+            ("BOCHK", "2388.HK"),
+            ("StanChart", "2888.HK"),
+            ("BEA", "0023.HK"),
+        ],
+        "benchmark": ("Hang Seng Index", "^HSI"),
+        "weight": 1.0,
+    },
+    "insurance_hkex_basket": {
+        "industry": "insurance",
+        "title": "HKEX Insurance Basket vs. HSI",
+        "subtitle": "Equal-weighted HKEX life & pan-Asian insurers (2019=100; FWD joined Jul 2025)",
+        "tickers": [
+            ("AIA", "1299.HK"),
+            ("Prudential", "2378.HK"),
+            ("FWD", "1828.HK"),
+            ("Ping An", "2318.HK"),
+            ("China Life", "2628.HK"),
+        ],
+        "benchmark": ("Hang Seng Index", "^HSI"),
+        "weight": 1.0,
+    },
+    "trade_hkex_basket": {
+        "industry": "trade_logistics",
+        "title": "Trade & Logistics HKEX Basket vs. HSI",
+        "subtitle": "Equal-weighted port, shipping & supply-chain leaders (2019=100)",
+        "tickers": [
+            ("CK Hutchison", "0001.HK"),
+            ("OOIL", "0316.HK"),
+            ("KLN Logistics", "0636.HK"),
+            ("COSCO Ports", "1199.HK"),
+            ("Pacific Basin", "2343.HK"),
+        ],
+        "benchmark": ("Hang Seng Index", "^HSI"),
+        "weight": 1.0,
+    },
+    "tech_hkex_basket": {
+        "industry": "tech_ai",
+        "title": "AI, Data Center & Semis HKEX Basket vs. HSTECH",
+        "subtitle": "Equal-weighted HK data center, AI & semiconductor leaders (2019=100)",
+        "tickers": [
+            ("SUNeVision", "1686.HK"),
+            ("GDS", "9698.HK"),
+            ("SenseTime", "0020.HK"),
+            ("ASMPT", "0522.HK"),
+            ("Tencent", "0700.HK"),
+        ],
+        "benchmark": ("Hang Seng TECH", "^HSTECH"),
+        "weight": 1.0,
+    },
+    "property_hkex_basket": {
+        "industry": "property",
+        "title": "Property & REIT HKEX Basket vs. HSI",
+        "subtitle": "Equal-weighted HK blue-chip developers & landlords (2019=100)",
+        "tickers": [
+            ("SHKP", "0016.HK"),
+            ("CK Asset", "1113.HK"),
+            ("Henderson", "0012.HK"),
+            ("Link REIT", "0823.HK"),
+            ("Swire Prop", "1972.HK"),
+        ],
+        "benchmark": ("Hang Seng Index", "^HSI"),
+        "weight": 1.0,
+    },
+    "retail_hkex_basket": {
+        "industry": "retail",
+        "title": "Retail & Luxury HKEX Basket vs. HSI",
+        "subtitle": "Equal-weighted flagship retail malls, luxury & e-commerce (2019=100)",
+        "tickers": [
+            ("Wharf REIC", "1997.HK"),
+            ("Chow Tai Fook", "1929.HK"),
+            ("Luk Fook", "0590.HK"),
+            ("Sa Sa", "0178.HK"),
+            ("HKTV", "1137.HK"),
+        ],
+        "benchmark": ("Hang Seng Index", "^HSI"),
+        "weight": 1.0,
+    },
+    "tourism_hkex_basket": {
+        "industry": "tourism",
+        "title": "Tourism & Aviation HKEX Basket vs. HSI",
+        "subtitle": "Equal-weighted aviation, luxury hotels & travel leaders (2019=100)",
+        "tickers": [
+            ("Cathay Pacific", "0293.HK"),
+            ("HSH Peninsula", "0045.HK"),
+            ("Shangri-La", "0069.HK"),
+            ("MTR Corp", "0066.HK"),
+            ("Trip.com", "9961.HK"),
+        ],
+        "benchmark": ("Hang Seng Index", "^HSI"),
+        "weight": 1.0,
+    },
+    "fnb_hkex_basket": {
+        "industry": "fnb",
+        "title": "F&B HKEX Basket vs. HSI",
+        "subtitle": "Equal-weighted HK restaurant & beverage bellwethers (2019=100)",
+        "tickers": [
+            ("Cafe de Coral", "0341.HK"),
+            ("Fairwood", "0052.HK"),
+            ("Tai Hing", "6811.HK"),
+            ("Vitasoy", "0345.HK"),
+        ],
+        "benchmark": ("Hang Seng Index", "^HSI"),
+        "weight": 1.0,
+    },
+}
+
+# Optional Local ETL CSV Drop Connectors (fallback / supplemental quarterly portal drops)
+LOCAL_CONNECTORS = [
+    {
+        "id": "insurance_ia_lt_nb",
+        "industry": "insurance",
+        "title": "IA Long-Term New Office Premiums (Quarterly CSV Drop)",
+        "filename": "ia_long_term_new_business.csv",
+        "sourceName": "Insurance Authority (IA)",
+        "portalUrl": "https://www.ia.org.hk/en/infocenter/statistics/market_2.html",
+        "unit": "HK$B",
+        "frequency": "quarterly",
+        "chartType": "bar",
+        "isRate": False,
+        "polarity": "higher_better",
+        "weight": 1.2,
+        "subtitle": "Quarterly direct individual long-term new office premiums (RBC regime from Q3 2024)",
+    },
+    {
+        "id": "property_rvd_override",
+        "industry": "property",
+        "title": "RVD Private Domestic Price Index (Local CSV Override)",
+        "filename": "rvd_domestic_price_override.csv",
+        "sourceName": "Rating and Valuation Department (RVD)",
+        "portalUrl": "https://www.rvd.gov.hk/en/publications/property_market_statistics.html",
+        "unit": "Index (1999=100)",
+        "frequency": "monthly",
+        "chartType": "line",
+        "isRate": False,
+        "polarity": "neutral",
+        "weight": 0.0,
+        "subtitle": "Optional local override if RVD open CSV endpoint blocks cloud runners",
+    },
+    {
+        "id": "tourism_hotel_override",
+        "industry": "tourism",
+        "title": "HKTB Hotel Occupancy Rate (Local CSV Override)",
+        "filename": "hktb_hotel_occupancy_override.csv",
+        "sourceName": "Tourism Commission / HKTB",
+        "portalUrl": "https://data.gov.hk/en-data/dataset/hk-cedb-tc-hotel-room-occupancy-rate",
+        "unit": "%",
+        "frequency": "monthly",
+        "chartType": "line",
+        "isRate": True,
+        "polarity": "higher_better",
+        "weight": 0.0,
+        "subtitle": "Optional local override for monthly territory-wide hotel occupancy rate",
+    },
+]
+
+# Mainland land, rail, and bridge control points for Weekend Cross-Border Flow analysis
+MAINLAND_CONTROL_POINTS = {
+    "Lo Wu",
+    "Lok Ma Chau Spur Line",
+    "Shenzhen Bay",
+    "Heung Yuen Wai",
+    "Express Rail Link West Kowloon",
+    "Hong Kong-Zhuhai-Macao Bridge",
+    "Lok Ma Chau",
+    "Man Kam To",
+    "Sha Tau Kok",
+}

@@ -1,0 +1,240 @@
+export type Frequency = 'monthly' | 'quarterly' | 'annual';
+export type Polarity = 'higher_better' | 'lower_better' | 'neutral';
+export type Freshness = 'fresh' | 'aging' | 'stale' | 'missing' | 'structural';
+export type ChartType = 'line' | 'area' | 'bar' | 'step';
+export type Timeframe = '1Y' | '3Y' | '5Y' | 'ALL';
+export type ViewMode = 'value' | 'yoy' | 'pop';
+
+export type DataOrigin = string;
+
+export interface Observation {
+  /** Period key: 'YYYY-MM' (monthly), 'YYYY-Q1'..'YYYY-Q4' (quarterly), or 'YYYY' (annual) */
+  date: string;
+  /** Scaled actual value; never use 0 to represent missing data */
+  value: number;
+  /** YoY % change (or percentage-point diff when isRate=true), null if unavailable */
+  yoy: number | null;
+  /** Period-over-period % change (or pp diff when isRate=true), null if unavailable */
+  pop: number | null;
+}
+
+export interface ExtraSeriesPoint {
+  date: string;
+  value: number | null;
+}
+
+export interface ExtraSeries {
+  name: string;
+  color: string;
+  chartType: 'line' | 'bar' | 'area';
+  dashed?: boolean;
+  observations: ExtraSeriesPoint[];
+}
+
+export interface Constituent {
+  ticker: string;
+  symbol: string;
+  latestPrice: number;
+  latestDate: string;
+  yoyPct: number | null;
+}
+
+export interface SeriesItem {
+  id: string;
+  industry: string;
+  title: string;
+  subtitle: string;
+  unit: string;
+  frequency: Frequency;
+  chartType: ChartType;
+  isRate: boolean;
+  polarity: Polarity;
+  weight: number;
+  sourceName: string;
+  sourceCode: string;
+  origin: DataOrigin;
+  freshness: Freshness;
+  latestDate: string | null;
+  latestValue: number | null;
+  latestYoy: number | null;
+  latestPop: number | null;
+  observations: Observation[];
+  constituents?: Constituent[];
+  extraSeries?: ExtraSeries[];
+}
+
+export interface IndustryMeta {
+  id: string;
+  name: string;
+  shortName: string;
+  icon: string;
+  accent: string;
+  description: string;
+}
+
+export interface Scorecard {
+  industryId: string;
+  name: string;
+  shortName: string;
+  icon: string;
+  accent: string;
+  description: string;
+  status: 'Expanding' | 'Stable' | 'Contracting';
+  prospectScore: number;
+  seriesCount: number;
+  primaryKpi: {
+    seriesId: string;
+    label: string;
+    value: number;
+    unit: string;
+    date: string;
+    yoy: number | null;
+    pop: number | null;
+    isRate: boolean;
+  } | null;
+  sparkline: { date: string; value: number }[];
+  takeaway: string;
+}
+
+export interface LocalConnector {
+  id: string;
+  industry: string;
+  title: string;
+  filename: string;
+  sourceName: string;
+  portalUrl: string;
+  active: boolean;
+  latestDate: string | null;
+}
+
+export interface PyramidBracket {
+  ageGroup: string;
+  maleM: number;
+  femaleM: number;
+  malePct: number;
+  femalePct: number;
+}
+
+export interface PyramidYearSnapshot {
+  totalM: number;
+  maleTotalM: number;
+  femaleTotalM: number;
+  maleSharePct: number;
+  femaleSharePct: number;
+  youthPct: number;
+  workingAgePct: number;
+  seniorPct: number;
+  brackets: PyramidBracket[];
+}
+
+export interface PopulationPyramidData {
+  sourceName: string;
+  origin: DataOrigin;
+  years: string[];
+  latestYear: string;
+  byYear: Record<string, PyramidYearSnapshot>;
+}
+
+export interface VitalBirthDeathRow {
+  year: string;
+  birthsMale: number;
+  birthsFemale: number;
+  birthsTotal: number;
+  deathsMale: number;
+  deathsFemale: number;
+  deathsTotal: number;
+  naturalBalance: number;
+  birthSexRatio: number;
+  deathMaleSharePct: number;
+}
+
+export interface VitalMarriageDivorceRow {
+  year: string;
+  marriages: number;
+  divorces: number;
+  divorceToMarriagePct: number;
+}
+
+export interface VitalStatsData {
+  sourceName: string;
+  origin: DataOrigin;
+  birthsDeaths: VitalBirthDeathRow[];
+  marriagesDivorces: VitalMarriageDivorceRow[];
+}
+
+export interface DashboardMeta {
+  countryName: string;
+  currencyCode: string;
+  generatedAt: string;
+  etlMode: 'cloud' | 'local';
+  overallStatus: 'Expanding' | 'Stable' | 'Contracting';
+  overallScore: number;
+  statusCounts: {
+    expanding: number;
+    stable: number;
+    contracting: number;
+  };
+  totalIndustries: number;
+  totalSeries: number;
+  newDataUpdates: {
+    id: string;
+    title: string;
+    previousDate: string | null;
+    latestDate: string;
+  }[];
+  needsLocalAttention: boolean;
+  localAttentionReasons: string[];
+}
+
+export interface DashboardPayload {
+  meta: DashboardMeta;
+  industries: IndustryMeta[];
+  scorecards: Scorecard[];
+  series: SeriesItem[];
+  localConnectors: LocalConnector[];
+  populationPyramid?: PopulationPyramidData;
+  vitalStats?: VitalStatsData;
+}
+
+export type PolicyEventKind = 'period' | 'point';
+
+export interface PolicyEvent {
+  id: string;
+  kind: PolicyEventKind;
+  title: string;
+  shortLabel: string;
+  category: string;
+  color: string;
+  date?: string;
+  startDate?: string;
+  endDate?: string;
+  industries: string[];
+  summary: string;
+  businessImpact: string;
+}
+
+export interface NumberedPolicyEvent extends PolicyEvent {
+  badgeIndex: number;
+}
+
+export interface PolicyEventsPayload {
+  updatedAt: string;
+  events: PolicyEvent[];
+}
+
+export interface IndicatorDetail {
+  id: string;
+  title: string;
+  subtitle?: string;
+  whatItMeasures: string;
+  calculationMethod: string;
+  formula?: string;
+  businessImplication: string;
+  keyThreshold?: string;
+  specialNote?: string;
+  sourceName: string;
+  seriesCode: string;
+  frequency: string;
+  origin: string;
+  scoringRole: string;
+}

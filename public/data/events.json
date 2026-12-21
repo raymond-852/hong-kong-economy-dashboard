@@ -1,0 +1,141 @@
+{
+  "updatedAt": "2026-12-21",
+  "events": [
+    {
+      "id": "hk_2019_unrest",
+      "kind": "period",
+      "title": "2019 Social Unrest & Inbound Contraction",
+      "shortLabel": "2019 Unrest",
+      "category": "Domestic Shock",
+      "color": "#dc2626",
+      "startDate": "2019-06",
+      "endDate": "2019-12",
+      "industries": ["macro", "retail", "tourism", "fnb", "property"],
+      "summary": "Prolonged street protests and transport disruptions sharply curtailed Mainland and international visitor arrivals, luxury retail, dining, and business confidence ahead of the pandemic.",
+      "businessImpact": "Retail sales, hotel occupancy, and restaurant receipts entered contraction before COVID-19 arrived, creating an unusually depressed 2019H2 statistical base."
+    },
+    {
+      "id": "covid_border_closure",
+      "kind": "period",
+      "title": "COVID-19 Pandemic & Strict Border Quarantine",
+      "shortLabel": "COVID Borders",
+      "category": "External Shock",
+      "color": "#e11d48",
+      "startDate": "2020-02",
+      "endDate": "2022-12",
+      "industries": ["all"],
+      "summary": "Nearly three years of quarantine restrictions, social-distancing dining curbs, and suspended cross-border checkpoints froze inbound tourism while keeping local residents inside Hong Kong.",
+      "businessImpact": "Tourism and aviation collapsed >95%, while captive domestic spending temporarily supported local supermarkets and residential prices until the 2022 Omicron wave."
+    },
+    {
+      "id": "fed_hkma_hike_cycle",
+      "kind": "period",
+      "title": "Fed / HKMA Aggressive Rate Hike Cycle",
+      "shortLabel": "Rate Hikes",
+      "category": "Monetary Policy",
+      "color": "#4f46e5",
+      "startDate": "2022-03",
+      "endDate": "2023-07",
+      "industries": ["macro", "finance", "property", "personal_debt"],
+      "summary": "Under Hong Kong's Linked Exchange Rate System, HKMA Base Rate rose from 0.50% to 5.75%, pushing 1M HIBOR above 5% and raising prime mortgage rates sharply.",
+      "businessImpact": "Expanded bank net interest margins initially, but weighed heavily on residential/office property valuations, pushed mortgages into negative equity, and slowed corporate credit demand."
+    },
+    {
+      "id": "top_talent_pass",
+      "kind": "point",
+      "title": "Top Talent Pass Scheme (TTPS) Launch",
+      "shortLabel": "Talent Pass",
+      "category": "Demographic Policy",
+      "color": "#0f766e",
+      "date": "2022-12",
+      "industries": ["population_labor", "property", "insurance", "finance"],
+      "summary": "The HKSAR Government launched the Top Talent Pass Scheme and expanded talent admission channels to rebuild Hong Kong's skilled labour force following post-2020 emigration.",
+      "businessImpact": "Reversed population decline, lifted private residential rental demand to multi-year highs, and expanded the professional salesforce in wealth management and insurance."
+    },
+    {
+      "id": "full_border_reopening",
+      "kind": "point",
+      "title": "Full Quarantine-Free Mainland Border Reopening",
+      "shortLabel": "Border Reopen",
+      "category": "Cross-Border Policy",
+      "color": "#059669",
+      "date": "2023-02",
+      "industries": ["all"],
+      "summary": "All land, rail, and sea checkpoints between Hong Kong and Mainland China reopened without quotas or PCR tests on 6 February 2023.",
+      "businessImpact": "Triggered a rapid rebound in Mainland visitor arrivals and cross-border insurance sales, while simultaneously unlocking massive weekend northbound spending and dining outflows by HK residents."
+    },
+    {
+      "id": "property_spicy_removal",
+      "kind": "point",
+      "title": "Budget 2024: Full Removal of Property 'Spicy Measures'",
+      "shortLabel": "Spicy Measures Scrapped",
+      "category": "Fiscal & Housing Policy",
+      "color": "#d97706",
+      "date": "2024-02",
+      "industries": ["property", "personal_debt", "finance"],
+      "summary": "The 2024–25 Budget abolished all demand-side property cooling stamp duties (SSD, BSD, NRSD), paired with HKMA relaxing mortgage LTV caps and suspending the stress-test requirement.",
+      "businessImpact": "Revived primary residential transaction volumes and Mainland buyer inflows, helping stabilize transaction liquidity even as elevated HIBOR and new-supply inventory tempered price gains."
+    },
+    {
+      "id": "ia_rbc_regime",
+      "kind": "point",
+      "title": "Insurance Authority Risk-Based Capital (RBC) Regime",
+      "shortLabel": "IA RBC Regime",
+      "category": "Regulatory Reform",
+      "color": "#6366f1",
+      "date": "2024-07",
+      "industries": ["insurance", "finance"],
+      "summary": "Hong Kong's Risk-Based Capital (RBC) framework took effect on 1 July 2024, modernizing insurer solvency standards and regulatory reporting formats.",
+      "businessImpact": "Strengthened balance-sheet transparency and capital efficiency for large pan-Asian insurers, while introducing reporting re-benchmarking across quarterly Insurance Authority statistics."
+    },
+    {
+      "id": "fed_hkma_cut_cycle",
+      "kind": "point",
+      "title": "Fed / HKMA Rate Cut Cycle Begins",
+      "shortLabel": "Rate Cuts Begin",
+      "category": "Monetary Policy",
+      "color": "#2563eb",
+      "date": "2024-09",
+      "industries": ["macro", "finance", "property", "personal_debt", "insurance"],
+      "summary": "Following the US Federal Reserve's 50 bps pivot in September 2024, HKMA cut the Base Rate and major Hong Kong banks began lowering Best Lending Rates ahead of schedule.",
+      "businessImpact": "Lowered mortgage servicing burdens, eased negative-equity pressure, rotated household savings from bank time deposits into equities and life-insurance savings plans, and lifted HKEX liquidity."
+    },
+    {
+      "id": "shenzhen_multiple_entry",
+      "kind": "point",
+      "title": "Resumption of Shenzhen Multiple-Entry IVS Endorsements",
+      "shortLabel": "SZ Multi-Entry",
+      "category": "Tourism & Retail Policy",
+      "color": "#10b981",
+      "date": "2024-12",
+      "industries": ["tourism", "retail", "fnb"],
+      "summary": "Beijing resumed and expanded Shenzhen permanent & residence-permit multiple-entry Individual Visit Scheme (IVS) endorsements to Hong Kong from 1 December 2024.",
+      "businessImpact": "Boosted southbound same-day and weekend Mainland visitor arrivals, partially offsetting Hong Kong residents' weekend northbound dining and retail spending."
+    },
+    {
+      "id": "ai_hardware_boom",
+      "kind": "period",
+      "title": "AI Hardware & Semiconductor Transhipment Boom",
+      "shortLabel": "AI Hardware Boom",
+      "category": "Trade & Tech Cycle",
+      "color": "#7c3aed",
+      "startDate": "2025-01",
+      "endDate": "2026-10",
+      "industries": ["macro", "trade_logistics", "tech_ai"],
+      "summary": "Explosive global AI infrastructure buildout propelled Hong Kong's re-exports of semiconductors, servers, and automatic data processing equipment (SITC 75 + 77) above 50% of total merchandise exports.",
+      "businessImpact": "Anchored Hong Kong's 2025–2026 real GDP acceleration, lifted HKIA air-cargo tonnage and IT services receipts, and fueled strong investor demand for Hong Kong AI & data-center equities."
+    },
+    {
+      "id": "hkex_ipo_revival",
+      "kind": "point",
+      "title": "HKEX Capital Markets & Insurance IPO Surge (incl. FWD)",
+      "shortLabel": "HKEX IPO Revival",
+      "category": "Capital Markets",
+      "color": "#0284c7",
+      "date": "2025-07",
+      "industries": ["finance", "insurance", "tech_ai"],
+      "summary": "Strengthened Mainland A+H listings, Southbound Stock Connect inflows, and landmark IPOs including FWD Group (1828.HK) drove HKEX turnover and market capitalization sharply higher.",
+      "businessImpact": "Directly boosted HKEX clearing/trading fees, investment-banking underwriting revenues, and broader wealth-effect sentiment across Hong Kong financials."
+    }
+  ]
+}

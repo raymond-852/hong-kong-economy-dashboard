@@ -1,0 +1,4 @@
+date,value
+# Optional Local CSV Override Template: HKTB / Tourism Commission Monthly Hotel Room Occupancy Rate (%)
+# Only populate if tourism.gov.hk/datagovhk/hotelroomoccupancy/hotel_room_occupancy_rate_monthly_en.csv is unavailable.
+# Format: YYYY-MM, percentage (0-100)

@@ -1,0 +1,4 @@
+date,value
+# Optional Local CSV Override Template: RVD Private Domestic Price Index (All Classes, 1999=100)
+# Only populate if RVD's open CSV (rvd.gov.hk/datagovhk/1.4M.csv) is temporarily unavailable.
+# Format: YYYY-MM, index value
