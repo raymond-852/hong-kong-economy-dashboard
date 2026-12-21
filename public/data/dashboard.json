@@ -2178,7 +2178,7 @@
       "extraSeries": [
         {
           "name": "Underlying CPI YoY",
-          "color": "#0ea5e9",
+          "color": "#f59e0b",
           "chartType": "line",
           "dashed": true,
           "observations": [
@@ -3640,7 +3640,7 @@
       "extraSeries": [
         {
           "name": "3M HIBOR",
-          "color": "#6366f1",
+          "color": "#f59e0b",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -4220,7 +4220,7 @@
         },
         {
           "name": "Best Lending Rate",
-          "color": "#64748b",
+          "color": "#e11d48",
           "chartType": "line",
           "dashed": true,
           "observations": [
@@ -8928,7 +8928,7 @@
       "extraSeries": [
         {
           "name": "Financing (ex-Banking)",
-          "color": "#6366f1",
+          "color": "#ea580c",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -9494,7 +9494,7 @@
       "extraSeries": [
         {
           "name": "Life Insurance",
-          "color": "#4f46e5",
+          "color": "#10b981",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -9530,7 +9530,7 @@
         },
         {
           "name": "Non-Life Insurance",
-          "color": "#06b6d4",
+          "color": "#f59e0b",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -12306,7 +12306,7 @@
       "extraSeries": [
         {
           "name": "Transportation",
-          "color": "#0284c7",
+          "color": "#ea580c",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -13378,7 +13378,7 @@
       "extraSeries": [
         {
           "name": "Semis & Electrical (SITC 77)",
-          "color": "#6366f1",
+          "color": "#0d9488",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -13954,7 +13954,7 @@
         },
         {
           "name": "AI / Data Processing (SITC 75)",
-          "color": "#ec4899",
+          "color": "#f97316",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -15990,7 +15990,7 @@
       "extraSeries": [
         {
           "name": "Business Sector R&D",
-          "color": "#7c3aed",
+          "color": "#f59e0b",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -22944,7 +22944,7 @@
       "extraSeries": [
         {
           "name": "Mainland China",
-          "color": "#059669",
+          "color": "#ea580c",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -23520,7 +23520,7 @@
         },
         {
           "name": "Non-Mainland",
-          "color": "#0284c7",
+          "color": "#2563eb",
           "chartType": "line",
           "dashed": false,
           "observations": [
@@ -28974,7 +28974,7 @@
         },
         {
           "name": "Chinese Restaurants",
-          "color": "#ea580c",
+          "color": "#e11d48",
           "chartType": "line",
           "dashed": false,
           "observations": [

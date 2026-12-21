@@ -210,28 +210,30 @@ export function SeriesChartCard({
       ? { silent: true, data: markAreaData }
       : undefined;
 
-    const primaryLabel =
-      series.id === 'fnb_weekend_cross_border'
-        ? 'Net Flow (Southbound − Northbound)'
-        : series.id === 'fnb_receipts_by_format'
-          ? 'Chinese Restaurants'
-          : series.id === 'fnb_establishments_by_type'
-            ? 'Total Establishments'
-            : series.id === 'prop_dom_price'
-              ? 'Domestic Price Index'
-              : series.id === 'prop_comm_price'
-                ? 'Grade A Office Price'
-                : series.id === 'macro_cpi_yoy'
-                  ? 'Composite CPI YoY'
-                  : series.id === 'macro_hibor_1m'
-                    ? '1M HIBOR'
-                    : series.id === 'finance_deposits_loans'
-                      ? 'Total Deposits (HK$T)'
-                      : series.id === 'retail_luxury_vs_staples'
-                        ? 'Jewellery & Watches'
-                        : series.id === 'tourism_per_capita_spend'
-                          ? 'Overnight Visitors'
-                          : series.title;
+    const primaryLabelMap: Record<string, string> = {
+      fnb_weekend_cross_border: 'Net Flow (Southbound − Northbound)',
+      fnb_receipts_by_format: 'Chinese Restaurants',
+      fnb_establishments_by_type: 'Total Establishments',
+      prop_dom_price: 'Domestic Price Index',
+      prop_comm_price: 'Grade A Office Price',
+      macro_cpi_yoy: 'Composite CPI YoY',
+      macro_hibor_1m: '1M HIBOR',
+      finance_deposits_loans: 'Total Deposits (HK$T)',
+      finance_monetary_base: 'Monetary Base (HK$B)',
+      finance_bri_banking: 'Banking Receipts',
+      insurance_net_premiums: 'Total Net Premiums',
+      trade_merch_exports: 'Total Exports (HK$B)',
+      trade_bri_logistics: 'Import/Export Trade',
+      tech_ai_hw_exports: 'Total AI Hardware (75+77)',
+      tech_bri_it: 'IT Services',
+      tech_rd_expenditure: 'Total R&D',
+      retail_luxury_vs_staples: 'Jewellery & Watches',
+      tourism_visitor_arrivals: 'Total Arrivals',
+      tourism_per_capita_spend: 'Overnight Visitors',
+      debt_cc_stress: 'Charge-Off Ratio (%)',
+      pop_unemployment: 'Unemployment Rate (%)',
+    };
+    const primaryLabel = primaryLabelMap[series.id] ?? series.title;
 
     const primarySeries: echarts.SeriesOption = isBar
       ? {

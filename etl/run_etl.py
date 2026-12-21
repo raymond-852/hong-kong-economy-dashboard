@@ -692,7 +692,7 @@ def main() -> None:
         polarity="neutral", weight=0.0,
         source_name="C&SD Consumer Price Index", source_code="Tables 510-60001A & 510-60002",
         origin="C&SD API", raw_points=cpi_comp_yoy, prev_series_map=prev_series_map,
-        extra_specs=[{"name": "Underlying CPI YoY", "color": "#0ea5e9", "chartType": "line", "dashed": True, "points": cpi_under_yoy}],
+        extra_specs=[{"name": "Underlying CPI YoY", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": cpi_under_yoy}],
     ))
 
     hibor_1m = extract_hkma_series(hkma_data["er-ir/hk-interbank-ir-endperiod"], "end_of_month", "ir_1m", min_year=MIN_YEAR)
@@ -707,8 +707,8 @@ def main() -> None:
         source_name="HKMA Monthly Statistical Bulletin", source_code="er-ir/hk-interbank-ir-endperiod",
         origin="HKMA API", raw_points=hibor_1m, prev_series_map=prev_series_map,
         extra_specs=[
-            {"name": "3M HIBOR", "color": "#6366f1", "chartType": "line", "points": hibor_3m},
-            {"name": "Best Lending Rate", "color": "#64748b", "chartType": "line", "dashed": True, "points": blr},
+            {"name": "3M HIBOR", "color": "#f59e0b", "chartType": "line", "points": hibor_3m},
+            {"name": "Best Lending Rate", "color": "#e11d48", "chartType": "line", "dashed": True, "points": blr},
         ],
     ))
 
@@ -814,7 +814,7 @@ def main() -> None:
         polarity="higher_better", weight=1.2,
         source_name="C&SD Business Receipts Indices", source_code="Table 660-69001 (Banking & Financing)",
         origin="C&SD API", raw_points=bri_bank, prev_series_map=prev_series_map,
-        extra_specs=[{"name": "Financing (ex-Banking)", "color": "#6366f1", "chartType": "line", "points": bri_fin_ex}],
+        extra_specs=[{"name": "Financing (ex-Banking)", "color": "#ea580c", "chartType": "line", "points": bri_fin_ex}],
     ))
 
     # =========================================================================
@@ -843,8 +843,8 @@ def main() -> None:
         source_name="C&SD Annual Survey of Financing & Insurance", source_code="Table 645-75023",
         origin="C&SD API", raw_points=ins_tot_prem, prev_series_map=prev_series_map,
         extra_specs=[
-            {"name": "Life Insurance", "color": "#4f46e5", "chartType": "line", "points": ins_life_prem},
-            {"name": "Non-Life Insurance", "color": "#06b6d4", "chartType": "line", "points": ins_nonlife_prem},
+            {"name": "Life Insurance", "color": "#10b981", "chartType": "line", "points": ins_life_prem},
+            {"name": "Non-Life Insurance", "color": "#f59e0b", "chartType": "line", "points": ins_nonlife_prem},
         ],
     ))
 
@@ -929,7 +929,7 @@ def main() -> None:
         polarity="higher_better", weight=1.1,
         source_name="C&SD Business Receipts Indices", source_code="Table 660-69001 (Trade & Transport)",
         origin="C&SD API", raw_points=bri_trade, prev_series_map=prev_series_map,
-        extra_specs=[{"name": "Transportation", "color": "#0284c7", "chartType": "line", "points": bri_trans}],
+        extra_specs=[{"name": "Transportation", "color": "#ea580c", "chartType": "line", "points": bri_trans}],
     ))
 
     # =========================================================================
@@ -948,8 +948,8 @@ def main() -> None:
         source_name="C&SD Merchandise Trade by Principal Commodity", source_code="Table 410-50032 (SITC 75 + 77)",
         origin="C&SD API", raw_points=ai_hw_total, prev_series_map=prev_series_map,
         extra_specs=[
-            {"name": "Semis & Electrical (SITC 77)", "color": "#6366f1", "chartType": "line", "points": sitc_77},
-            {"name": "AI / Data Processing (SITC 75)", "color": "#ec4899", "chartType": "line", "points": sitc_75},
+            {"name": "Semis & Electrical (SITC 77)", "color": "#0d9488", "chartType": "line", "points": sitc_77},
+            {"name": "AI / Data Processing (SITC 75)", "color": "#f97316", "chartType": "line", "points": sitc_75},
         ],
     ))
 
@@ -995,7 +995,7 @@ def main() -> None:
         source_name="C&SD Innovation & Technology Statistics", source_code="Table 710-86001",
         origin="C&SD API", raw_points=rd_total, prev_series_map=prev_series_map,
         extra_specs=[
-            {"name": "Business Sector R&D", "color": "#7c3aed", "chartType": "line", "points": rd_biz},
+            {"name": "Business Sector R&D", "color": "#f59e0b", "chartType": "line", "points": rd_biz},
             {"name": "Higher Education R&D", "color": "#10b981", "chartType": "line", "points": rd_uni},
         ],
     ))
@@ -1115,8 +1115,8 @@ def main() -> None:
         source_name="HKTB / C&SD Visitor Statistics", source_code="Table 650-80001",
         origin="C&SD API", raw_points=vis_total, prev_series_map=prev_series_map,
         extra_specs=[
-            {"name": "Mainland China", "color": "#059669", "chartType": "line", "points": vis_cn},
-            {"name": "Non-Mainland", "color": "#0284c7", "chartType": "line", "points": vis_non_cn},
+            {"name": "Mainland China", "color": "#ea580c", "chartType": "line", "points": vis_cn},
+            {"name": "Non-Mainland", "color": "#2563eb", "chartType": "line", "points": vis_non_cn},
         ],
     ))
 
@@ -1244,7 +1244,7 @@ def main() -> None:
         origin="C&SD API", raw_points=est_total, prev_series_map=prev_series_map,
         extra_specs=[
             {"name": "Non-Chinese Restaurants", "color": "#0284c7", "chartType": "line", "points": est_noncn},
-            {"name": "Chinese Restaurants", "color": "#ea580c", "chartType": "line", "points": est_cn},
+            {"name": "Chinese Restaurants", "color": "#e11d48", "chartType": "line", "points": est_cn},
             {"name": "Fast Food & Food Courts", "color": "#10b981", "chartType": "line", "points": est_ff},
             {"name": "Bars & Lounges", "color": "#8b5cf6", "chartType": "line", "points": est_bars},
         ],
