@@ -382,11 +382,14 @@ export function SeriesChartCard({
                 .map((ex) => {
                   const evVal = ex.map.get(obs.date);
                   if (evVal === null || evVal === undefined) return '';
-                  return `<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:${ex.color}">● ${ex.name}:</span><strong>${formatValue(evVal, series.unit)} ${shortUnit}</strong></div>`;
+                  const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${ex.color};border:1px solid rgba(255,255,255,0.5);margin-right:6px;vertical-align:middle"></span>`;
+                  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:14px"><span style="color:#e2e8f0">${dot}${ex.name}:</span><strong style="color:#ffffff">${formatValue(evVal, series.unit)} ${shortUnit}</strong></div>`;
                 })
                 .filter(Boolean)
                 .join('')
             : '';
+
+          const primaryDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${accentColor};border:1px solid rgba(255,255,255,0.5);margin-right:6px;vertical-align:middle"></span>`;
 
           const hitEvents = eventsAtDate.get(obs.date) ?? [];
           const eventLines = hitEvents
@@ -398,7 +401,7 @@ export function SeriesChartCard({
 
           return [
             `<div style="font-weight:700;margin-bottom:4px;color:#e2e8f0">${obs.date}</div>`,
-            `<div style="display:flex;justify-content:space-between;gap:14px"><span>${primaryLabel}:</span><strong>${valStr}</strong></div>`,
+            `<div style="display:flex;justify-content:space-between;align-items:center;gap:14px"><span style="color:#e2e8f0">${primaryDot}${primaryLabel}:</span><strong style="color:#ffffff">${valStr}</strong></div>`,
             extraLines,
             `<div style="margin-top:3px;padding-top:3px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:14px"><span>YoY:</span><strong style="color:${(obs.yoy ?? 0) >= 0 ? '#34d399' : '#fb7185'}">${yoyStr}</strong></div>`,
             `<div style="display:flex;justify-content:space-between;gap:14px"><span>${popLabel}:</span><strong style="color:${(obs.pop ?? 0) >= 0 ? '#34d399' : '#fb7185'}">${popStr}</strong></div>`,

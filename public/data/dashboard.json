@@ -7752,7 +7752,7 @@
       "extraSeries": [
         {
           "name": "Total Bank Loans (HK$T)",
-          "color": "#0f172a",
+          "color": "#f59e0b",
           "chartType": "line",
           "dashed": false,
           "observations": [

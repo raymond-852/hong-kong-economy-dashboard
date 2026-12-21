@@ -777,7 +777,7 @@ def main() -> None:
         polarity="higher_better", weight=1.2,
         source_name="HKMA Banking Statistics", source_code="customer-deposits-by-currency & loans-by-type-ais",
         origin="HKMA API", raw_points=deposits_all, prev_series_map=prev_series_map,
-        extra_specs=[{"name": "Total Bank Loans (HK$T)", "color": "#0f172a", "chartType": "line", "points": loans_all}],
+        extra_specs=[{"name": "Total Bank Loans (HK$T)", "color": "#f59e0b", "chartType": "line", "points": loans_all}],
     ))
 
     mon_base = extract_hkma_series(hkma_data["financial/monetary-statistics"], "end_of_month", "monetary_base_total", scale=0.001, min_year=MIN_YEAR)
