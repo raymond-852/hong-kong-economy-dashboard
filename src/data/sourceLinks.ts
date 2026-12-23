@@ -1,5 +1,10 @@
 import type { SeriesItem, SourceLink } from '../types';
 
+const HKMA_MSB_BASE =
+  'https://www.hkma.gov.hk/eng/data-publications-and-research/data-and-statistics/monthly-statistical-bulletin/';
+const HKMA_XLS_BASE =
+  'https://www.hkma.gov.hk/media/eng/doc/market-data-and-statistics/monthly-statistical-bulletin/';
+
 export function csdTableLinks(tableId: string, shortName?: string): SourceLink[] {
   const tag = shortName ? `${shortName} (${tableId})` : `Table ${tableId}`;
   return [
@@ -16,24 +21,36 @@ export function csdTableLinks(tableId: string, shortName?: string): SourceLink[]
   ];
 }
 
-const HKMA_BULLETIN_LINKS: SourceLink[] = [
-  {
-    label: 'HKMA Monthly Statistical Bulletin (Excel Tables)',
-    url: 'https://www.hkma.gov.hk/eng/data-publications-and-research/data-and-statistics/monthly-statistical-bulletin/',
-    format: 'page',
-  },
-  {
-    label: 'HKMA Open Data API Portal',
-    url: 'https://apidocs.hkma.gov.hk/',
-    format: 'page',
-  },
-];
+function hkmaTableLinks(
+  fileName: string,
+  sectionAnchor: string,
+  label: string
+): SourceLink[] {
+  const ext = fileName.endsWith('.xlsx') ? '.xlsx' : '.xls';
+  return [
+    {
+      label: `${label} — Excel (${ext})`,
+      url: `${HKMA_XLS_BASE}${fileName}`,
+      format: 'excel',
+    },
+    {
+      label: `${label} — Bulletin Section`,
+      url: `${HKMA_MSB_BASE}#${sectionAnchor}`,
+      format: 'page',
+    },
+  ];
+}
 
 const CUSTOM_SERIES_LINKS: Record<string, SourceLink[]> = {
   macro_cpi_yoy: [
     ...csdTableLinks('510-60001A', 'Composite CPI'),
     ...csdTableLinks('510-60002', 'Underlying CPI'),
   ],
+  macro_hibor_1m: [
+    ...hkmaTableLinks('T060301.xls', 'section6_3', 'HIBOR (Table 6.3.1)'),
+    ...hkmaTableLinks('T060402.xls', 'section6_4', 'HKD Interest Rates (Table 6.4.2)'),
+  ],
+  macro_usdhkd: hkmaTableLinks('T060101.xls', 'section6_1', 'Exchange Rates (Table 6.1.1)'),
   macro_hsi: [
     {
       label: 'Hang Seng Index Official Page',
@@ -46,6 +63,12 @@ const CUSTOM_SERIES_LINKS: Record<string, SourceLink[]> = {
       format: 'page',
     },
   ],
+  finance_deposits_loans: [
+    ...hkmaTableLinks('T0302.xls', 'section3_2', 'Customer Deposits (Table 3.2)'),
+    ...hkmaTableLinks('T030401.xls', 'section3_4', 'Loans & Advances (Table 3.4.1)'),
+  ],
+  finance_monetary_base: hkmaTableLinks('T0101.xls', 'section1_1', 'Monetary Statistics (Table 1.1)'),
+  finance_hkex_mktcap: hkmaTableLinks('T0103.xls', 'section1_3', 'Capital Market Statistics (Table 1.3)'),
   tech_ai_export_share: [
     ...csdTableLinks('410-50032', 'SITC 75+77 Exports'),
     ...csdTableLinks('410-50001', 'Total Exports'),
@@ -84,6 +107,7 @@ const CUSTOM_SERIES_LINKS: Record<string, SourceLink[]> = {
       format: 'page',
     },
   ],
+  prop_bank_loans: hkmaTableLinks('T030501.xls', 'section3_5', 'Loans by Sector (Table 3.5.1)'),
   tourism_hotel_occupancy: [
     {
       label: 'Hotel Occupancy — CSV',
@@ -132,6 +156,10 @@ const CUSTOM_SERIES_LINKS: Record<string, SourceLink[]> = {
       format: 'page',
     },
   ],
+  debt_neg_equity: hkmaTableLinks('T0316.xlsx', 'section3_16', 'Negative Equity Mortgages (Table 3.16)'),
+  debt_mortgage_drawn: hkmaTableLinks('T0307.xlsx', 'section3_7', 'Residential Mortgage Survey (Table 3.7)'),
+  debt_mortgage_delinq: hkmaTableLinks('T0307.xlsx', 'section3_7', 'Residential Mortgage Survey (Table 3.7)'),
+  debt_cc_stress: hkmaTableLinks('T0308.xls', 'section3_8', 'Credit Card Lending Survey (Table 3.8)'),
   tech_hkex_basket: [
     {
       label: 'HKEX Equities Market Data',
@@ -168,7 +196,13 @@ export function getSourceLinksForSeries(
   }
 
   if (series.origin.includes('HKMA')) {
-    return HKMA_BULLETIN_LINKS;
+    return [
+      {
+        label: 'HKMA Monthly Statistical Bulletin',
+        url: HKMA_MSB_BASE,
+        format: 'page',
+      },
+    ];
   }
 
   if (series.id.endsWith('_hkex_basket')) {
