@@ -113,6 +113,98 @@ export const VITAL_MARRIAGES_DETAIL: IndicatorDetail = {
   ],
 };
 
+export const TOURISM_PORTS_DETAIL: IndicatorDetail = {
+  id: 'tourism_ports',
+  title: 'Visitor Arrivals by Port & Control Point',
+  subtitle: 'Monthly inbound visitor arrivals (Mainland + Other Visitors) across air, land, rail & sea checkpoints',
+  whatItMeasures:
+    'Tracks where inbound tourists enter Hong Kong each month, broken down by major control points (Airport, Lo Wu, Lok Ma Chau Spur Line, West Kowloon High-Speed Rail, Shenzhen Bay & HZMB, Seaports & Cruise Terminals) and by transport mode (Air, Land/Rail/Bridge, Sea).',
+  calculationMethod:
+    'Aggregated monthly from daily Immigration Department Control Point Passenger Traffic open CSV records, summing Mainland Visitors and Other Visitors with Direction = Arrival.',
+  businessImplication:
+    'High-yield overnight international travellers arrive predominantly via Airport (HKIA) and Cruise Terminals, whereas high-frequency same-day and weekend GBA visitors enter via Lo Wu, Lok Ma Chau Spur, West Kowloon HSR, and HZMB—helping hospitality, retail, and transport operators target the right catchment corridors.',
+  sourceName: 'Immigration Department (ImmD)',
+  seriesCode: 'statistics_on_daily_passenger_traffic.csv',
+  frequency: 'Monthly (aggregated from Daily)',
+  origin: 'ImmD Open CSV',
+  scoringRole: 'Granular port-channel context for Tourism & Hospitality',
+  sourceLinks: [
+    {
+      label: 'ImmD Daily Passenger Traffic — CSV',
+      url: 'https://www.immd.gov.hk/opendata/eng/transport/immigration_clearance/statistics_on_daily_passenger_traffic.csv',
+      format: 'csv',
+    },
+    {
+      label: 'DATA.GOV.HK Dataset Page',
+      url: 'https://data.gov.hk/en-data/dataset/hk-immd-set5-statistics-daily-passenger-traffic',
+      format: 'page',
+    },
+  ],
+};
+
+export const FNB_ESTABLISHMENTS_DETAIL: IndicatorDetail = {
+  id: 'fnb_establishments_all',
+  title: 'F&B Establishments by All Industry Sub-Classes (HSIC 56)',
+  subtitle: 'Complete 20-sub-class active establishment breakdown across restaurants, cafés, takeaway, beverage bars & lounges',
+  whatItMeasures:
+    'Counts every active food and beverage business establishment in Hong Kong across all 20 official 6-digit HSIC Division 56 sub-classes—from Chinese, Western, Japanese, Korean, and Thai restaurants to Cha Chaan Teng, noodle shops, takeaway stalls, dessert shops, bubble-tea/coffee bars, and lounges.',
+  calculationMethod:
+    'Extracted directly from C&SD Table 215-16010 (Annual Number of Establishments by Industry Sub-Class, sv = EST) for 2015–2025, comparing the latest active count against pre-COVID 2019 baselines.',
+  businessImplication:
+    'Pinpoints exact structural winners and losers inside Hong Kong’s competitive dining market—showing whether takeaway, cafés/tea shops, and casual formats are replacing larger traditional dine-in restaurants under elevated rent, wage, and northbound dining pressure.',
+  specialNote: 'Annual structural survey dataset published once per year by C&SD (Table 215-16010).',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Table 215-16010 (All HSIC 56 Sub-Classes)',
+  frequency: 'Annual',
+  origin: 'C&SD API',
+  scoringRole: 'Full sub-class structural footprint for Food & Beverage',
+  sourceLinks: csdTableLinks('215-16010', 'Establishments by Industry Sub-Class'),
+};
+
+export const POPULATION_FDH_DETAIL: IndicatorDetail = {
+  id: 'population_fdh',
+  title: 'Population by Sex & Implied Foreign Domestic Helpers (2000–Latest)',
+  subtitle: 'Local Male & Female residents separated from implied Foreign Domestic Helpers by sex',
+  whatItMeasures:
+    'Isolates Hong Kong’s Foreign Domestic Helper (FDH) population (~355k, ~98.5% female) from the local resident population by sex each mid-year from 2000 onward.',
+  calculationMethod:
+    'Computed directly by subtracting C&SD Table 110-01001A (Population Excluding FDH by Sex) from C&SD Table 110-01001 (Total Population Including FDH by Sex) for Male, Female, and Total residents.',
+  formula: 'Implied FDH (Sex) = Population Incl. FDH (110-01001) − Population Excl. FDH (110-01001A)',
+  businessImplication:
+    'Explains why Hong Kong’s headline population shows a large female surplus (~54.7% female) and tracks FDH supply recovery post-COVID—critical for household childcare/eldercare capacity and dual-income female labour participation.',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 110-01001 & 110-01001A',
+  frequency: 'Annual (Mid-Year)',
+  origin: 'C&SD API',
+  scoringRole: 'Structural FDH & sex-ratio decomposition',
+  sourceLinks: [
+    ...csdTableLinks('110-01001', 'Population Incl. FDH'),
+    ...csdTableLinks('110-01001A', 'Population Excl. FDH'),
+  ],
+};
+
+export const WORKFORCE_EXCL_FDH_DETAIL: IndicatorDetail = {
+  id: 'workforce_excl_fdh',
+  title: 'Working Population vs. Whole Population (Excl. FDH)',
+  subtitle: 'Economically active local labour force compared against working-age (15–64) and whole resident population excluding FDHs',
+  whatItMeasures:
+    'Measures what share of Hong Kong’s non-FDH resident population is economically active in the workforce, side by side with the working-age (15–64) local cohort and the 15+ local Labour Force Participation Rate (LFPR).',
+  calculationMethod:
+    'Combines C&SD Table 210-06201A (Annual Labour Force Excluding FDH, LF_XFDH & LFPR_XFDH) with C&SD Table 110-01001A (Mid-Year Total & Aged 15–64 Population Excluding FDH).',
+  formula: 'Active Workforce Share (%) = (Labour Force Excl. FDH / Whole Pop Excl. FDH) × 100',
+  businessImplication:
+    'Reveals Hong Kong’s real domestic labour-force shrinkage and rising dependency burden once FDHs are excluded—a core structural driver of wage inflation, talent-pass demand, and AI/automation adoption across HK enterprises.',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 210-06201A & 110-01001A',
+  frequency: 'Annual',
+  origin: 'C&SD API',
+  scoringRole: 'Core domestic labour-supply & dependency indicator',
+  sourceLinks: [
+    ...csdTableLinks('210-06201A', 'Labour Force Excl. FDH'),
+    ...csdTableLinks('110-01001A', 'Population Excl. FDH'),
+  ],
+};
+
 const CUSTOM_DETAILS: Record<string, Partial<IndicatorDetail>> = {
   macro_real_gdp: {
     whatItMeasures: 'Quarterly real economic output of Hong Kong in chained volume measures, stripping out price inflation.',
@@ -192,11 +284,48 @@ const CUSTOM_DETAILS: Record<string, Partial<IndicatorDetail>> = {
     businessImplication: 'Earliest unsecured consumer-credit stress signal in Hong Kong; rising charge-offs typically precede softening discretionary retail and dining spend.',
     keyThreshold: 'Delinquency < 0.5% & Charge-Off < 2.5% = Benign consumer credit',
   },
+  global_us_equities: {
+    whatItMeasures: 'Monthly performance of the S&P 500 and Nasdaq 100 indices rebased to 2019 = 100 for direct comparison.',
+    calculationMethod: 'Month-end index closes rebased against their respective 2019 calendar-year averages (= 100).',
+    businessImplication: 'Sets global risk appetite, equity valuation multiples, and AI/tech hardware capex momentum that directly spill over into HKEX capital flows and Hong Kong’s semiconductor re-export cycle.',
+  },
+  global_china_equities: {
+    whatItMeasures: 'Month-end index levels for Mainland China’s flagship CSI 300 and Shanghai Composite benchmarks.',
+    calculationMethod: 'Official month-end closing levels of CSI 300 (000300.SH) and Shanghai Composite (000001.SH).',
+    businessImplication: 'Primary barometer of Mainland household wealth, corporate earnings, and policy stimulus—closely linked to Southbound Stock Connect inflows, HKEX IPO activity, and Mainland visitor spending in Hong Kong.',
+  },
+  global_us_treasury: {
+    whatItMeasures: 'Month-end yields on 10-Year and 2-Year U.S. Treasury securities from the official U.S. Treasury Par Yield Curve.',
+    calculationMethod: 'Aggregated to month-end from official U.S. Department of the Treasury daily yield-curve CSV releases.',
+    businessImplication: 'Under Hong Kong’s USD Linked Exchange Rate System, U.S. yields directly anchor HKD HIBOR, mortgage funding costs, developer refinancing spreads, and insurance investment yields.',
+    keyThreshold: 'Lower US yields ease HKD funding & property cap-rate pressure',
+  },
+  global_fx_cny_jpy: {
+    whatItMeasures: 'Month-end USD/CNY exchange rate alongside HKD per 100 Japanese Yen.',
+    calculationMethod: 'Derived from HKMA end-of-month spot exchange rates (Table 6.1.1): USD/CNY = (HKD/USD) ÷ (HKD/CNY); HKD per 100 JPY = (HKD/JPY) × 100.',
+    businessImplication: 'Because HKD is pegged to USD, a weaker RMB (higher USD/CNY) or weaker Yen (lower HKD/100 JPY) makes Shenzhen and Japan sharply cheaper for Hong Kong residents—accelerating retail/F&B outbound leakage while dampening Mainland tourists’ HKD purchasing power.',
+  },
+  global_wti_oil: {
+    whatItMeasures: 'Monthly West Texas Intermediate (WTI) crude oil benchmark price in USD per barrel.',
+    calculationMethod: 'Combines IMF Primary Commodity Price System (PCPS) historical monthly WTI averages with live NYMEX WTI futures (CL) month-end closes for recent months.',
+    businessImplication: 'Key cost driver for Cathay Pacific / HKIA aviation fuel, shipping freight rates, electricity tariff fuel-clause surcharges, and headline Hong Kong CPI.',
+  },
+  global_gold_price: {
+    whatItMeasures: 'Monthly global spot Gold price in USD per troy ounce.',
+    calculationMethod: 'Combines IMF PCPS monthly Gold price history with live physical-gold-backed spot market closes (PAXG/USD) for up-to-the-month tracking.',
+    businessImplication: 'Directly affects Hong Kong’s major jewellery & gold retailers (Chow Tai Fook, Luk Fook) — surging gold prices lift store ticket values and safe-haven demand but can temporarily compress gold-gram volumes.',
+  },
+  global_bitcoin: {
+    whatItMeasures: 'Monthly Bitcoin (BTC/USD) spot price from 2015 to latest.',
+    calculationMethod: 'Combines Kraken historical monthly closes (2015–2017) with Binance BTC/USDT monthly closes (2017–Latest).',
+    businessImplication: 'High-beta barometer of global USD liquidity and risk sentiment, increasingly relevant to Hong Kong’s SFC-licensed virtual-asset exchanges and HKEX spot crypto ETFs.',
+  },
 };
 
 export function getIndicatorDetail(series: SeriesItem): IndicatorDetail {
   const custom = CUSTOM_DETAILS[series.id] ?? {};
   const isBasket = series.id.endsWith('_hkex_basket');
+  const isEstablishments = series.id.endsWith('_establishments');
   const polarityDesc =
     series.polarity === 'higher_better'
       ? `Higher values / positive YoY momentum contribute positively (weight ${series.weight.toFixed(1)})`
@@ -212,18 +341,24 @@ export function getIndicatorDetail(series: SeriesItem): IndicatorDetail {
       custom.whatItMeasures ??
       (isBasket
         ? `Equal-weighted monthly stock-price index of representative Hong Kong Stock Exchange (HKEX) listed bellwethers in this sector, benchmarked against the broader market (${series.unit}).`
-        : `Tracks ${series.title.toLowerCase()} for Hong Kong (${series.unit}), updated from official statistical releases.`),
+        : isEstablishments
+          ? `Annual number of active Hong Kong business establishments in this sector grouped into major HSIC sub-categories from C&SD Table 215-16010.`
+          : `Tracks ${series.title.toLowerCase()} for Hong Kong (${series.unit}), updated from official statistical releases.`),
     calculationMethod:
       custom.calculationMethod ??
       (isBasket
         ? 'Chain-linked equal-weighted monthly return index of active constituent closing prices, rebased so the 2019 calendar-year average equals 100. Newly listed constituents (such as FWD Group 1828.HK in Jul 2025) are dynamically linked from their listing month.'
-        : `Reported directly by ${series.sourceName} (${series.sourceCode}) on a ${series.frequency} schedule. YoY and period-over-period deltas are computed strictly from non-missing observations without zero-fill fabrication.`),
+        : isEstablishments
+          ? 'Aggregates 6-digit HSIC industry sub-class active establishment counts (sv = EST) from C&SD Table 215-16010 into meaningful sector sub-categories (bars show sector total; lines show each major sub-category).'
+          : `Reported directly by ${series.sourceName} (${series.sourceCode}) on a ${series.frequency} schedule. YoY and period-over-period deltas are computed strictly from non-missing observations without zero-fill fabrication.`),
     formula: custom.formula,
     businessImplication:
       custom.businessImplication ??
       (isBasket
         ? 'Forward-looking market pricing of corporate earnings expectations, valuation multiples, and capital flows across Hong Kong’s listed sector leaders.'
-        : `Provides an official primary read on demand, pricing power, or balance-sheet conditions in Hong Kong’s ${series.industry.replace('_', ' ')} sector.`),
+        : isEstablishments
+          ? 'Measures net business formation vs. consolidation across sub-sectors—revealing where new firms are expanding or where competitive pressure is pruning active establishments.'
+          : `Provides an official primary read on demand, pricing power, or balance-sheet conditions in Hong Kong’s ${series.industry.replace('_', ' ')} sector.`),
     keyThreshold: custom.keyThreshold,
     specialNote:
       custom.specialNote ??

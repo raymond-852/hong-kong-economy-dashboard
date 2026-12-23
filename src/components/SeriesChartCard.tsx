@@ -37,6 +37,20 @@ const PRIMARY_LABEL_MAP: Record<string, string> = {
   tourism_per_capita_spend: 'Overnight Visitors',
   debt_cc_stress: 'Charge-Off Ratio (%)',
   pop_unemployment: 'Unemployment Rate (%)',
+  global_us_equities: 'S&P 500 (2019=100)',
+  global_china_equities: 'CSI 300',
+  global_us_treasury: 'US 10-Year Yield (%)',
+  global_fx_cny_jpy: 'USD/CNY',
+  global_wti_oil: 'WTI Crude Oil (USD/bbl)',
+  global_gold_price: 'Gold Spot (USD/oz)',
+  global_bitcoin: 'Bitcoin (BTC/USD)',
+  finance_establishments: 'Total Finance Establishments',
+  insurance_establishments: 'Total Insurance Establishments',
+  trade_establishments: 'Total Trade & Logistics',
+  tech_establishments: 'Total Tech & Telecom',
+  property_establishments: 'Total Real Estate',
+  retail_establishments: 'Total Retail Establishments',
+  tourism_establishments: 'Total Tourism & Hospitality',
 };
 
 function buildSeriesOption(params: {

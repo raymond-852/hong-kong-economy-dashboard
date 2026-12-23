@@ -32,13 +32,19 @@ from etl.fetchers import (
     build_equal_weight_index,
     extract_csd_series,
     extract_hkma_series,
+    fetch_binance_monthly,
     fetch_bis_sdmx_series,
     fetch_csd_table,
+    fetch_dbnomics_monthly,
     fetch_hkex_batch_quotes,
     fetch_hkma_records,
     fetch_hotel_occupancy_csv,
     fetch_immd_weekend_cross_border,
+    fetch_kraken_btc_monthly,
     fetch_rvd_csv,
+    fetch_sina_futures_monthly,
+    fetch_tencent_index_monthly,
+    fetch_us_treasury_yields,
     fetch_yahoo_monthly,
     read_local_drop_csv,
     safe_float,
@@ -164,6 +170,323 @@ def sum_series_dicts(series_list: list[list[tuple[str, float]]]) -> list[tuple[s
     maps = [dict(s) for s in series_list]
     common_dates = sorted(set.intersection(*(set(m.keys()) for m in maps)))
     return [(d, round(sum(m[d] for m in maps), 4)) for d in common_dates]
+
+
+def merge_monthly_series(
+    base_pts: list[tuple[str, float]],
+    override_pts: list[tuple[str, float]],
+) -> list[tuple[str, float]]:
+    merged = dict(base_pts)
+    for d, v in override_pts:
+        merged[d] = v
+    return sorted(merged.items(), key=lambda x: x[0])
+
+
+def rebase_index(
+    pts: list[tuple[str, float]],
+    base_year: str = "2019",
+) -> list[tuple[str, float]]:
+    if not pts:
+        return []
+    base_vals = [v for d, v in pts if d.startswith(base_year) and v > 0]
+    if not base_vals:
+        base_vals = [pts[0][1]]
+    base_avg = sum(base_vals) / len(base_vals)
+    if base_avg <= 0:
+        return []
+    return [(d, round((v / base_avg) * 100.0, 2)) for d, v in pts]
+
+
+def _clean_fnb_short_name(code: str, raw_desc: str) -> str:
+    """Derive a concise, 100% accurate label directly from official C&SD INDDesc."""
+    txt = raw_desc.strip()
+    if txt.startswith(code):
+        txt = txt[len(code):].strip(" -–—:")
+    replacements = {
+        "Takeaway shops and meal outlets without seats": "Takeaway & Meal Outlets (No Seats)",
+        "Beijing, Sichuan, Shanghai cuisine restaurants": "Beijing / Sichuan / Shanghai Cuisine",
+        "Chinese restaurants serving other Chinese cuisines": "Other Chinese Cuisine Restaurants",
+        "Event catering and other food service activities": "Event Catering & Food Service",
+        "Hong Kong style tea cafes": "HK-Style Tea Cafés (Cha Chaan Teng)",
+        "Beverage serving places n.e.c.": "Beverage Serving Places n.e.c.",
+        "Other eating places with seats": "Other Eating Places (With Seats)",
+        "Guangdong cuisine restaurants": "Guangdong Cuisine Restaurants",
+        "Japanese cuisine restaurants": "Japanese Cuisine Restaurants",
+        "Korean cuisine restaurants": "Korean Cuisine Restaurants",
+        "Thai cuisine restaurants": "Thai Cuisine Restaurants",
+        "Vietnamese cuisine restaurants": "Vietnamese Cuisine Restaurants",
+        "Italian cuisine restaurants": "Italian Cuisine Restaurants",
+        "French cuisine restaurants": "French Cuisine Restaurants",
+        "Stalls at food court": "Food Court Stalls",
+        "Fast food cafes": "Fast Food Cafés",
+        "Bars and lounges": "Bars & Lounges",
+        "Herb tea shops": "Herb Tea Shops",
+        "Coffee shops": "Coffee Shops",
+        "Restaurants n.e.c.": "Restaurants n.e.c.",
+    }
+    return replacements.get(txt, txt)
+
+
+def sum_215_by_prefixes(
+    rows_215: list[dict[str, Any]],
+    prefixes: list[str],
+    min_year: int = MIN_YEAR,
+) -> list[tuple[str, float]]:
+    by_yr: dict[str, float] = {}
+    for r in rows_215:
+        if r.get("freq") != "Y" or r.get("sv") != "EST":
+            continue
+        ind = str(r.get("IND", ""))
+        if not ind.startswith("ind_"):
+            continue
+        code = ind[4:]
+        if len(code) != 6 or not code.isdigit():
+            continue
+        if not any(code.startswith(p) for p in prefixes):
+            continue
+        yr = str(r.get("period", "")).strip()
+        if not yr.isdigit() or int(yr) < min_year:
+            continue
+        v = safe_float(r.get("figure"))
+        if v is not None:
+            by_yr[yr] = by_yr.get(yr, 0.0) + v
+    return sorted((y, round(v)) for y, v in by_yr.items())
+
+
+def build_fnb_establishments_data(
+    rows_215: list[dict[str, Any]],
+    min_year: int = MIN_YEAR,
+) -> dict[str, Any] | None:
+    """Build full 20-sub-class F&B establishments dataset from C&SD Table 215-16010 (HSIC 56*)."""
+    by_code: dict[str, dict[str, Any]] = {}
+    all_years: set[str] = set()
+    for r in rows_215:
+        if r.get("freq") != "Y" or r.get("sv") != "EST":
+            continue
+        ind = str(r.get("IND", ""))
+        if not ind.startswith("ind_56"):
+            continue
+        code = ind[4:]
+        if len(code) != 6 or not code.isdigit():
+            continue
+        yr = str(r.get("period", "")).strip()
+        if not yr.isdigit() or int(yr) < min_year:
+            continue
+        v = safe_float(r.get("figure"))
+        if v is None:
+            continue
+        desc = str(r.get("INDDesc") or code).strip()
+        entry = by_code.setdefault(code, {"code": code, "name": desc, "byYear": {}})
+        entry["byYear"][yr] = int(round(v))
+        all_years.add(yr)
+
+    years = sorted(all_years)
+    if not years or not by_code:
+        return None
+    latest_yr = years[-1]
+    prev_yr = str(int(latest_yr) - 1)
+
+    total_by_year = {
+        yr: sum(item["byYear"].get(yr, 0) for item in by_code.values())
+        for yr in years
+    }
+    sub_classes = []
+    for code, item in by_code.items():
+        latest_val = item["byYear"].get(latest_yr, 0)
+        prev_val = item["byYear"].get(prev_yr)
+        val_2019 = item["byYear"].get("2019")
+        yoy_pct = round(((latest_val - prev_val) / prev_val) * 100.0, 1) if prev_val and prev_val > 0 else None
+        vs_2019 = round(((latest_val - val_2019) / val_2019) * 100.0, 1) if val_2019 and val_2019 > 0 else None
+        raw_name = item["name"]
+        clean_short = _clean_fnb_short_name(code, raw_name)
+        sub_classes.append({
+            "code": code,
+            "name": raw_name,
+            "shortName": clean_short,
+            "latest": latest_val,
+            "yoyPct": yoy_pct,
+            "vs2019Pct": vs_2019,
+            "byYear": item["byYear"],
+        })
+
+    sub_classes.sort(key=lambda x: x["latest"], reverse=True)
+    return {
+        "sourceName": "C&SD Employment & Vacancies Survey — F&B Sub-Classes (Table 215-16010)",
+        "origin": "C&SD API",
+        "years": years,
+        "latestYear": latest_yr,
+        "totalLatest": total_by_year.get(latest_yr, 0),
+        "totalByYear": total_by_year,
+        "subClasses": sub_classes,
+    }
+
+
+def build_population_fdh_data(
+    rows_110: list[dict[str, Any]],
+    rows_110_xfdh: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Derive implied Foreign Domestic Helper population by sex = Table 110-01001 minus Table 110-01001A."""
+    def parse_midyear_totals(rows: list[dict[str, Any]], expected_sv: str) -> dict[str, dict[str, float]]:
+        out: dict[str, dict[str, float]] = {}
+        for r in rows:
+            p = str(r.get("period", ""))
+            if len(p) != 6 or not p.endswith("06"):
+                continue
+            yr = p[:4]
+            if not yr.isdigit() or int(yr) < 2000:
+                continue
+            if str(r.get("AGE", "")).strip() != "":
+                continue
+            sex = str(r.get("SEX", "")).strip()
+            if sex not in ("", "M", "F"):
+                continue
+            sv_desc = str(r.get("svDesc", ""))
+            if r.get("sv") != expected_sv or "%" in sv_desc or "share" in sv_desc.lower() or "change" in sv_desc.lower():
+                continue
+            val = safe_float(r.get("figure"))
+            if val is None:
+                continue
+            out.setdefault(yr, {})[sex or "T"] = val
+        return out
+
+    all_map = parse_midyear_totals(rows_110, "POP")
+    xfdh_map = parse_midyear_totals(rows_110_xfdh, "POP_XFDH")
+    common_years = sorted(set(all_map.keys()) & set(xfdh_map.keys()))
+    if not common_years:
+        return None
+
+    rows_out: list[dict[str, Any]] = []
+    for yr in common_years:
+        a = all_map[yr]
+        x = xfdh_map[yr]
+        if any(k not in a for k in ("M", "F")) or any(k not in x for k in ("M", "F")):
+            continue
+        t_a = a.get("T", a["M"] + a["F"])
+        t_x = x.get("T", x["M"] + x["F"])
+        mult_a = 1000.0 if t_a < 100_000 else 1.0
+        mult_x = 1000.0 if t_x < 100_000 else 1.0
+
+        m_a, f_a, tot_a = a["M"] * mult_a, a["F"] * mult_a, t_a * mult_a
+        m_x, f_x, tot_x = x["M"] * mult_x, x["F"] * mult_x, t_x * mult_x
+        if tot_a <= 0:
+            continue
+
+        fdh_f_k = max(0.0, round((f_a - f_x) / 1000.0, 1))
+        fdh_m_k = max(0.0, round((m_a - m_x) / 1000.0, 1))
+        fdh_tot_k = max(0.0, round((tot_a - tot_x) / 1000.0, 1))
+        rows_out.append({
+            "year": yr,
+            "totalM": round(tot_a / 1_000_000.0, 3),
+            "localMaleM": round(m_x / 1_000_000.0, 3),
+            "localFemaleM": round(f_x / 1_000_000.0, 3),
+            "fdhFemaleK": fdh_f_k,
+            "fdhMaleK": fdh_m_k,
+            "fdhTotalK": fdh_tot_k,
+            "fdhSharePct": round(((tot_a - tot_x) / tot_a) * 100.0, 2),
+        })
+
+    if not rows_out:
+        return None
+    return {
+        "sourceName": "C&SD Population Estimates (Table 110-01001 minus Table 110-01001A, Mid-Year)",
+        "origin": "C&SD API",
+        "rows": rows_out,
+    }
+
+
+def build_workforce_excl_fdh_data(
+    rows_110_xfdh: list[dict[str, Any]],
+    rows_210_xfdh: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Compare Working Population (Labour Force Excl. FDH, Table 210-06201A) vs. Whole & Working-Age Pop Excl. FDH (Table 110-01001A)."""
+    working_ages = {
+        "15-19", "20-24", "25-29", "30-34", "35-39",
+        "40-44", "45-49", "50-54", "55-59", "60-64",
+    }
+    pop_tot: dict[str, float] = {}
+    pop_wa_tot: dict[str, dict[str, float]] = {}
+    pop_wa_mf: dict[str, dict[str, float]] = {}
+
+    for r in rows_110_xfdh:
+        p = str(r.get("period", ""))
+        if len(p) != 6 or not p.endswith("06"):
+            continue
+        yr = p[:4]
+        if not yr.isdigit() or int(yr) < 2000:
+            continue
+        sv_desc = str(r.get("svDesc", ""))
+        if r.get("sv") != "POP_XFDH" or "%" in sv_desc or "share" in sv_desc.lower() or "change" in sv_desc.lower():
+            continue
+        val = safe_float(r.get("figure"))
+        if val is None:
+            continue
+        age = str(r.get("AGE", "")).strip()
+        sex = str(r.get("SEX", "")).strip()
+        if age == "" and sex == "":
+            pop_tot[yr] = val
+        elif age in working_ages:
+            if sex == "":
+                pop_wa_tot.setdefault(yr, {})[age] = val
+            elif sex in ("M", "F"):
+                pop_wa_mf.setdefault(yr, {})[f"{age}_{sex}"] = val
+
+    lf_xfdh: dict[str, float] = {}
+    lfpr_xfdh: dict[str, float] = {}
+    for r in rows_210_xfdh:
+        if r.get("freq") != "Y":
+            continue
+        yr = str(r.get("period", "")).strip()
+        if not yr.isdigit() or int(yr) < 2000:
+            continue
+        if str(r.get("AGE", "")).strip() != "" or str(r.get("SEX", "")).strip() != "":
+            continue
+        sv = r.get("sv")
+        val = safe_float(r.get("figure"))
+        if val is None:
+            continue
+        if sv == "LF_XFDH":
+            lf_xfdh[yr] = val
+        elif sv == "LFPR_XFDH":
+            lfpr_xfdh[yr] = val
+
+    common_years = sorted(set(pop_tot.keys()) & set(lf_xfdh.keys()))
+    if not common_years:
+        return None
+
+    rows_out: list[dict[str, Any]] = []
+    for yr in common_years:
+        pt = pop_tot[yr]
+        pt_div = 1_000_000.0 if pt > 100_000 else 1_000.0
+        pt_m = round(pt / pt_div, 3)
+
+        lf = lf_xfdh[yr]
+        lf_div = 1_000_000.0 if lf > 100_000 else 1_000.0
+        lf_m = round(lf / lf_div, 3)
+
+        if len(pop_wa_tot.get(yr, {})) >= 8:
+            wa_raw = sum(pop_wa_tot[yr].values())
+        else:
+            wa_raw = sum(pop_wa_mf.get(yr, {}).values())
+        wa_m = round(wa_raw / pt_div, 3) if wa_raw > 0 else round(pt_m * 0.65, 3)
+
+        if pt_m <= 0:
+            continue
+        rows_out.append({
+            "year": yr,
+            "totalPopExclFdhM": pt_m,
+            "workingAgeExclFdhM": wa_m,
+            "labourForceExclFdhM": lf_m,
+            "workforceShareOfPopPct": round((lf_m / pt_m) * 100.0, 1),
+            "lfprExclFdhPct": round(lfpr_xfdh[yr], 1) if yr in lfpr_xfdh else None,
+        })
+
+    if not rows_out:
+        return None
+    return {
+        "sourceName": "C&SD General Household Survey & Population Estimates Excl. FDH (Tables 210-06201A & 110-01001A)",
+        "origin": "C&SD API",
+        "rows": rows_out,
+    }
 
 
 def make_series(
@@ -669,7 +992,7 @@ def main() -> None:
         "410-50001", "410-50032", "410-92011", "410-55290", "710-86001",
         "615-66001", "620-67001", "620-67002", "650-80001", "650-80006",
         "650-80004", "625-68001", "625-68004", "215-16010", "110-01001", "110-01001A", "150-11001",
-        "115-01011", "115-01016", "115-92001", "210-06101", "310-34101",
+        "115-01011", "115-01016", "115-92001", "210-06101", "210-06201A", "310-34101",
         "645-75023", "645-92111",
     ]
     hkma_endpoints = [
@@ -709,6 +1032,19 @@ def main() -> None:
         bis_hh_f = pool.submit(safe_call, "bis_hh_debt", "BIS Household Debt-to-GDP", fetch_bis_sdmx_series, "WS_TC", "Q.HK.H.A.M.770.A", MIN_YEAR)
         bis_dsr_f = pool.submit(safe_call, "bis_dsr", "BIS Private Non-Financial DSR", fetch_bis_sdmx_series, "WS_DSR", "Q.HK.P", MIN_YEAR)
 
+        # Global Economy Impact feeds (no API keys required)
+        us_sp500_f = pool.submit(safe_call, "global_sp500", "S&P 500 Monthly", fetch_tencent_index_monthly, "us.INX", MIN_YEAR)
+        us_ndx_f = pool.submit(safe_call, "global_ndx", "Nasdaq 100 Monthly", fetch_tencent_index_monthly, "us.NDX", MIN_YEAR)
+        cn_csi300_f = pool.submit(safe_call, "global_csi300", "CSI 300 Monthly", fetch_tencent_index_monthly, "sh000300", MIN_YEAR)
+        cn_shcomp_f = pool.submit(safe_call, "global_shcomp", "Shanghai Composite Monthly", fetch_tencent_index_monthly, "sh000001", MIN_YEAR)
+        us_trsy_f = pool.submit(safe_call, "global_us_treasury", "US Treasury Yield Curve", fetch_us_treasury_yields, MIN_YEAR)
+        imf_wti_f = pool.submit(safe_call, "global_imf_wti", "IMF WTI Crude Oil", fetch_dbnomics_monthly, "IMF", "PCPS", "M.W00.POILWTI.USD", MIN_YEAR)
+        sina_wti_f = pool.submit(safe_call, "global_sina_wti", "Sina WTI Crude Futures", fetch_sina_futures_monthly, "CL", MIN_YEAR)
+        imf_gold_f = pool.submit(safe_call, "global_imf_gold", "IMF Gold Spot", fetch_dbnomics_monthly, "IMF", "PCPS", "M.W00.PGOLD.USD", MIN_YEAR)
+        binance_paxg_f = pool.submit(safe_call, "global_binance_paxg", "Binance PAXG Physical Gold", fetch_binance_monthly, "PAXGUSDT", MIN_YEAR)
+        binance_btc_f = pool.submit(safe_call, "global_binance_btc", "Binance BTC/USD", fetch_binance_monthly, "BTCUSDT", MIN_YEAR)
+        kraken_btc_f = pool.submit(safe_call, "global_kraken_btc", "Kraken Early BTC/USD", fetch_kraken_btc_monthly, MIN_YEAR)
+
         for tid, f in csd_futs.items():
             csd_data[tid] = f.result() or []
         for ep, f in hkma_futs.items():
@@ -733,6 +1069,18 @@ def main() -> None:
         immd_flows = immd_f.result() or {}
         bis_hh_debt = bis_hh_f.result() or []
         bis_dsr = bis_dsr_f.result() or []
+
+        us_sp500 = us_sp500_f.result() or []
+        us_ndx = us_ndx_f.result() or []
+        cn_csi300 = cn_csi300_f.result() or []
+        cn_shcomp = cn_shcomp_f.result() or []
+        us_treasury = us_trsy_f.result() or {}
+        imf_wti = imf_wti_f.result() or []
+        sina_wti = sina_wti_f.result() or []
+        imf_gold = imf_gold_f.result() or []
+        binance_paxg = binance_paxg_f.result() or []
+        binance_btc = binance_btc_f.result() or []
+        kraken_btc = kraken_btc_f.result() or []
 
     # Check local drop CSVs
     local_drop_data: dict[str, list[tuple[str, float]]] = {}
@@ -860,6 +1208,104 @@ def main() -> None:
     ))
 
     # =========================================================================
+    # 1B. GLOBAL ECONOMY IMPACT (US & CHINA MARKETS, TREASURIES, FX, COMMODITIES, CRYPTO)
+    # =========================================================================
+    sp500_idx = rebase_index(us_sp500, "2019")
+    ndx_idx = rebase_index(us_ndx, "2019")
+    add(make_series(
+        sid="global_us_equities", industry="global",
+        title="US Equities: S&P 500 vs. Nasdaq 100",
+        subtitle="Global risk-appetite & AI tech cycle benchmarks rebased to 2019=100",
+        unit="Index (2019=100)", frequency="monthly", chart_type="line", is_rate=False,
+        polarity="higher_better", weight=1.2,
+        source_name="S&P Dow Jones / Nasdaq Market Data", source_code="us.INX & us.NDX",
+        origin="Global Market Feed", raw_points=sp500_idx, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "Nasdaq 100 (2019=100)", "color": "#7c3aed", "chartType": "line", "points": ndx_idx}],
+    ))
+
+    add(make_series(
+        sid="global_china_equities", industry="global",
+        title="China Equities: CSI 300 vs. Shanghai Composite",
+        subtitle="Mainland A-share benchmarks driving HK Southbound Connect & IPO sentiment",
+        unit="Points", frequency="monthly", chart_type="line", is_rate=False,
+        polarity="higher_better", weight=1.3,
+        source_name="CSI / Shanghai Stock Exchange", source_code="sh000300 & sh000001",
+        origin="Global Market Feed", raw_points=cn_csi300, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "Shanghai Composite", "color": "#ea580c", "chartType": "line", "points": cn_shcomp}],
+    ))
+
+    us10y = us_treasury.get("us10y") or []
+    us2y = us_treasury.get("us2y") or []
+    add(make_series(
+        sid="global_us_treasury", industry="global",
+        title="US Treasury Yields: 10-Year vs. 2-Year",
+        subtitle="Direct anchor for HKD HIBOR, mortgage rates & property cap rates under the USD peg (lower = easier credit)",
+        unit="%", frequency="monthly", chart_type="line", is_rate=True,
+        polarity="lower_better", weight=1.2,
+        source_name="U.S. Department of the Treasury", source_code="Daily Par Yield Curve (10 Yr & 2 Yr)",
+        origin="US Treasury CSV", raw_points=us10y, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "US 2-Year Yield (%)", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": us2y}],
+    ))
+
+    # Cross-Border FX: USD/CNY & HKD per 100 JPY derived from HKMA er-ir/er-eeri-endperiod
+    hkma_fx_usd = dict(extract_hkma_series(hkma_data["er-ir/er-eeri-endperiod"], "end_of_month", "usd", min_year=MIN_YEAR))
+    hkma_fx_cny = dict(extract_hkma_series(hkma_data["er-ir/er-eeri-endperiod"], "end_of_month", "cny", min_year=MIN_YEAR))
+    hkma_fx_jpy = dict(extract_hkma_series(hkma_data["er-ir/er-eeri-endperiod"], "end_of_month", "jpy", min_year=MIN_YEAR))
+    usdcny_pts = sorted(
+        (d, round(hkma_fx_usd[d] / hkma_fx_cny[d], 3))
+        for d in (set(hkma_fx_usd.keys()) & set(hkma_fx_cny.keys()))
+        if hkma_fx_cny[d] > 0
+    )
+    hkd100jpy_pts = sorted(
+        (d, round(v * 100.0, 3))
+        for d, v in hkma_fx_jpy.items()
+        if v > 0
+    )
+    add(make_series(
+        sid="global_fx_cny_jpy", industry="global",
+        title="Cross-Border FX: USD/CNY & HKD per 100 JPY",
+        subtitle="Renminbi & Yen purchasing power shaping HK retail/F&B outbound leakage and inbound visitor spend",
+        unit="FX Rate", frequency="monthly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="HKMA Exchange Rate Statistics", source_code="er-ir/er-eeri-endperiod (USD/CNY & 100 JPY/HKD)",
+        origin="HKMA API", raw_points=usdcny_pts, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "HKD per 100 JPY", "color": "#059669", "chartType": "line", "points": hkd100jpy_pts}],
+    ))
+
+    wti_merged = merge_monthly_series(imf_wti, sina_wti)
+    add(make_series(
+        sid="global_wti_oil", industry="global",
+        title="WTI Crude Oil Price (USD/bbl)",
+        subtitle="Global energy, aviation fuel & freight cost benchmark impacting HK transport and CPI",
+        unit="USD/bbl", frequency="monthly", chart_type="area", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="IMF PCPS / NYMEX WTI Futures", source_code="IMF:POILWTI & NYMEX:CL",
+        origin="Global Market Feed", raw_points=wti_merged, prev_series_map=prev_series_map,
+    ))
+
+    gold_merged = merge_monthly_series(imf_gold, binance_paxg)
+    add(make_series(
+        sid="global_gold_price", industry="global",
+        title="Gold Spot Price (USD/troy oz)",
+        subtitle="Safe-haven & jewellery benchmark directly affecting HK jewellery retail margins and safe-haven flows",
+        unit="USD/oz", frequency="monthly", chart_type="area", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="IMF PCPS / Physical Gold Spot (PAXG)", source_code="IMF:PGOLD & PAXG/USD",
+        origin="Global Market Feed", raw_points=gold_merged, prev_series_map=prev_series_map,
+    ))
+
+    btc_merged = merge_monthly_series(kraken_btc, binance_btc)
+    add(make_series(
+        sid="global_bitcoin", industry="global",
+        title="Bitcoin Price (BTC/USD)",
+        subtitle="Global digital-asset liquidity barometer relevant to Hong Kong's licensed virtual-asset & spot-ETF hub",
+        unit="USD", frequency="monthly", chart_type="area", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="Binance / Kraken Spot Market", source_code="BTC/USD",
+        origin="Global Market Feed", raw_points=btc_merged, prev_series_map=prev_series_map,
+    ))
+
+    # =========================================================================
     # 2. BANKING & CAPITAL MARKETS (FINANCE)
     # =========================================================================
     deposits_all = extract_hkma_series(hkma_data["banking/customer-deposits-by-currency"], "end_of_month", "deposits_all", scale=1e-6, min_year=MIN_YEAR)
@@ -910,6 +1356,25 @@ def main() -> None:
         source_name="C&SD Business Receipts Indices", source_code="Table 660-69001 (Banking & Financing)",
         origin="C&SD API", raw_points=bri_bank, prev_series_map=prev_series_map,
         extra_specs=[{"name": "Financing (ex-Banking)", "color": "#ea580c", "chartType": "line", "points": bri_fin_ex}],
+    ))
+
+    fin_est_inv = sum_215_by_prefixes(csd_data["215-16010"], ["642", "643", "644"])
+    fin_est_bank = sum_215_by_prefixes(csd_data["215-16010"], ["641", "649"])
+    fin_est_fund = sum_215_by_prefixes(csd_data["215-16010"], ["661", "663"])
+    fin_est_tot = sum_series_dicts([s for s in [fin_est_inv, fin_est_bank, fin_est_fund] if s])
+    add(make_series(
+        sid="finance_establishments", industry="finance",
+        title="Finance Establishments by Sub-Category",
+        subtitle="Annual active HK financial firms grouped from C&SD Table 215-16010 (HSIC 64, 661, 663)",
+        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="higher_better", weight=0.6, is_structural=True,
+        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (Finance Sub-Categories)",
+        origin="C&SD API", raw_points=fin_est_tot, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Investment & Holding Cos", "color": "#0284c7", "chartType": "line", "points": fin_est_inv},
+            {"name": "Banking & Credit Granting", "color": "#f59e0b", "chartType": "line", "points": fin_est_bank},
+            {"name": "Fund Mgmt, Advisory & Brokerage", "color": "#10b981", "chartType": "line", "points": fin_est_fund},
+        ],
     ))
 
     # =========================================================================
@@ -976,6 +1441,25 @@ def main() -> None:
             origin="Local ETL", raw_points=local_drop_data["insurance_ia_lt_nb"], prev_series_map=prev_series_map,
         ))
 
+    ins_est_ag = sum_215_by_prefixes(csd_data["215-16010"], ["662200"])
+    ins_est_aux = sum_215_by_prefixes(csd_data["215-16010"], ["662900", "652000"])
+    ins_est_uw = sum_215_by_prefixes(csd_data["215-16010"], ["651100", "651200"])
+    ins_est_tot = sum_series_dicts([s for s in [ins_est_ag, ins_est_aux, ins_est_uw] if s])
+    add(make_series(
+        sid="insurance_establishments", industry="insurance",
+        title="Insurance Establishments by Sub-Category",
+        subtitle="Annual active HK insurers, agencies & pension auxiliaries from C&SD Table 215-16010",
+        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="higher_better", weight=0.6, is_structural=True,
+        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (HSIC 65 & 662)",
+        origin="C&SD API", raw_points=ins_est_tot, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Insurance Agents & Brokers", "color": "#0284c7", "chartType": "line", "points": ins_est_ag},
+            {"name": "Auxiliary Insurance & Pension", "color": "#f59e0b", "chartType": "line", "points": ins_est_aux},
+            {"name": "Life & Non-Life Underwriters", "color": "#10b981", "chartType": "line", "points": ins_est_uw},
+        ],
+    ))
+
     # =========================================================================
     # 4. TRADING & LOGISTICS
     # =========================================================================
@@ -1025,6 +1509,27 @@ def main() -> None:
         source_name="C&SD Business Receipts Indices", source_code="Table 660-69001 (Trade & Transport)",
         origin="C&SD API", raw_points=bri_trade, prev_series_map=prev_series_map,
         extra_specs=[{"name": "Transportation", "color": "#ea580c", "chartType": "line", "points": bri_trans}],
+    ))
+
+    trd_est_ie = sum_215_by_prefixes(csd_data["215-16010"], ["45"])
+    trd_est_wh = sum_215_by_prefixes(csd_data["215-16010"], ["46"])
+    trd_est_fw = sum_215_by_prefixes(csd_data["215-16010"], ["52"])
+    trd_est_tr = sum_215_by_prefixes(csd_data["215-16010"], ["49", "50", "51", "53"])
+    trd_est_tot = sum_series_dicts([s for s in [trd_est_ie, trd_est_wh, trd_est_fw, trd_est_tr] if s])
+    add(make_series(
+        sid="trade_establishments", industry="trade_logistics",
+        title="Trade & Logistics Establishments by Sub-Category",
+        subtitle="Annual active HK trading houses, wholesalers & logistics firms from C&SD Table 215-16010",
+        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="higher_better", weight=0.6, is_structural=True,
+        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (HSIC 45, 46, 49–53)",
+        origin="C&SD API", raw_points=trd_est_tot, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Import/Export Trading", "color": "#0284c7", "chartType": "line", "points": trd_est_ie},
+            {"name": "Wholesale", "color": "#f59e0b", "chartType": "line", "points": trd_est_wh},
+            {"name": "Cargo Forwarding & Warehousing", "color": "#10b981", "chartType": "line", "points": trd_est_fw},
+            {"name": "Shipping, Air, Land & Courier", "color": "#e11d48", "chartType": "line", "points": trd_est_tr},
+        ],
     ))
 
     # =========================================================================
@@ -1095,6 +1600,27 @@ def main() -> None:
         ],
     ))
 
+    tech_est_sw = sum_215_by_prefixes(csd_data["215-16010"], ["6201"])
+    tech_est_it = sum_215_by_prefixes(csd_data["215-16010"], ["620200", "620900"])
+    tech_est_dc = sum_215_by_prefixes(csd_data["215-16010"], ["63"])
+    tech_est_tel = sum_215_by_prefixes(csd_data["215-16010"], ["61"])
+    tech_est_tot = sum_series_dicts([s for s in [tech_est_sw, tech_est_it, tech_est_dc, tech_est_tel] if s])
+    add(make_series(
+        sid="tech_establishments", industry="tech_ai",
+        title="IT, AI & Telecom Establishments by Sub-Category",
+        subtitle="Annual active HK software, IT consultancy, data-hosting & telecom firms (C&SD Table 215-16010)",
+        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="higher_better", weight=0.6, is_structural=True,
+        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (HSIC 61–63)",
+        origin="C&SD API", raw_points=tech_est_tot, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Software & Game Dev", "color": "#0284c7", "chartType": "line", "points": tech_est_sw},
+            {"name": "IT Consultancy & Services", "color": "#f59e0b", "chartType": "line", "points": tech_est_it},
+            {"name": "Data Processing, Hosting & Portals", "color": "#10b981", "chartType": "line", "points": tech_est_dc},
+            {"name": "Telecommunications & ISPs", "color": "#e11d48", "chartType": "line", "points": tech_est_tel},
+        ],
+    ))
+
     # =========================================================================
     # 6. PROPERTY & CONSTRUCTION
     # =========================================================================
@@ -1140,6 +1666,27 @@ def main() -> None:
         polarity="neutral", weight=0.0,
         source_name="HKMA Banking Loans by Sector", source_code="banking/loans-by-sector-ais (bcpi)",
         origin="HKMA API", raw_points=prop_loans, prev_series_map=prev_series_map,
+    ))
+
+    prop_est_ls = sum_215_by_prefixes(csd_data["215-16010"], ["681200", "681400"])
+    prop_est_ag = sum_215_by_prefixes(csd_data["215-16010"], ["682100"])
+    prop_est_pm = sum_215_by_prefixes(csd_data["215-16010"], ["682200", "682900"])
+    prop_est_dv = sum_215_by_prefixes(csd_data["215-16010"], ["681100"])
+    prop_est_tot = sum_series_dicts([s for s in [prop_est_ls, prop_est_ag, prop_est_pm, prop_est_dv] if s])
+    add(make_series(
+        sid="property_establishments", industry="property",
+        title="Real Estate Establishments by Sub-Category",
+        subtitle="Annual active HK property leasing, agencies, management & developers (C&SD Table 215-16010)",
+        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="higher_better", weight=0.6, is_structural=True,
+        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (HSIC 68)",
+        origin="C&SD API", raw_points=prop_est_tot, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Real Estate Leasing & Holding", "color": "#0284c7", "chartType": "line", "points": prop_est_ls},
+            {"name": "Real Estate Brokerage & Agency", "color": "#e11d48", "chartType": "line", "points": prop_est_ag},
+            {"name": "Property Management & Other", "color": "#10b981", "chartType": "line", "points": prop_est_pm},
+            {"name": "Real Estate Development", "color": "#7c3aed", "chartType": "line", "points": prop_est_dv},
+        ],
     ))
 
     # =========================================================================
@@ -1189,6 +1736,27 @@ def main() -> None:
         polarity="lower_better", weight=0.9,
         source_name="C&SD / Immigration Department", source_code="Table 650-80006",
         origin="C&SD API", raw_points=hk_departures, prev_series_map=prev_series_map,
+    ))
+
+    ret_est_food = sum_215_by_prefixes(csd_data["215-16010"], ["471", "472"])
+    ret_est_app = sum_215_by_prefixes(csd_data["215-16010"], ["4771", "4772"])
+    ret_est_onl = sum_215_by_prefixes(csd_data["215-16010"], ["4782"])
+    ret_est_oth = sum_215_by_prefixes(csd_data["215-16010"], ["473", "474", "475", "476", "4773", "4774", "4775", "4781"])
+    ret_est_tot = sum_series_dicts([s for s in [ret_est_food, ret_est_app, ret_est_onl, ret_est_oth] if s])
+    add(make_series(
+        sid="retail_establishments", industry="retail",
+        title="Retail Establishments by Sub-Category",
+        subtitle="Annual active HK brick-and-mortar & online retail establishments (C&SD Table 215-16010)",
+        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="higher_better", weight=0.6, is_structural=True,
+        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (HSIC 47)",
+        origin="C&SD API", raw_points=ret_est_tot, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Jewellery, Electronics, Home & Other", "color": "#0284c7", "chartType": "line", "points": ret_est_oth},
+            {"name": "Apparel, Health & Cosmetics", "color": "#f59e0b", "chartType": "line", "points": ret_est_app},
+            {"name": "Food, Supermarkets & Convenience", "color": "#10b981", "chartType": "line", "points": ret_est_food},
+            {"name": "Online / Mail-Order Retail", "color": "#7c3aed", "chartType": "line", "points": ret_est_onl},
+        ],
     ))
 
     # =========================================================================
@@ -1251,6 +1819,25 @@ def main() -> None:
         extra_specs=[{"name": "Same-Day Visitors (HK$)", "color": "#f59e0b", "chartType": "line", "points": spend_sameday}],
     ))
 
+    tour_est_ag = sum_215_by_prefixes(csd_data["215-16010"], ["79"])
+    tour_est_gh = sum_215_by_prefixes(csd_data["215-16010"], ["550900"])
+    tour_est_ht = sum_215_by_prefixes(csd_data["215-16010"], ["550100"])
+    tour_est_tot = sum_series_dicts([s for s in [tour_est_ag, tour_est_gh, tour_est_ht] if s])
+    add(make_series(
+        sid="tourism_establishments", industry="tourism",
+        title="Tourism & Hospitality Establishments by Sub-Category",
+        subtitle="Annual active HK travel agencies, guesthouses & hotels from C&SD Table 215-16010",
+        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="higher_better", weight=0.6, is_structural=True,
+        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (HSIC 55 & 79)",
+        origin="C&SD API", raw_points=tour_est_tot, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Travel Agencies & Tour Services", "color": "#0284c7", "chartType": "line", "points": tour_est_ag},
+            {"name": "Guesthouses & Short-Term Stay", "color": "#f59e0b", "chartType": "line", "points": tour_est_gh},
+            {"name": "Hotels", "color": "#10b981", "chartType": "line", "points": tour_est_ht},
+        ],
+    ))
+
     # =========================================================================
     # 9. FOOD & BEVERAGE (F&B) — INCLUDING WEEKEND NORTHBOUND/SOUTHBOUND & ESTABLISHMENTS
     # =========================================================================
@@ -1303,47 +1890,8 @@ def main() -> None:
         ],
     ))
 
-    # USER-REQUESTED #2: Restaurant Establishments by Type from C&SD Table 215-16010
-    est_cn_codes = ["ind_561109", "ind_561110", "ind_561111"]
-    est_noncn_codes = ["ind_561103", "ind_561104", "ind_561105", "ind_561106", "ind_561107", "ind_561108", "ind_561199"]
-    est_ff_codes = ["ind_561200", "ind_561902"]
-    est_bars_codes = ["ind_563100"]
-
-    def sum_215_codes(codes: list[str]) -> list[tuple[str, float]]:
-        by_yr: dict[str, float] = {}
-        for r in csd_data["215-16010"]:
-            if r.get("freq") != "Y" or r.get("sv") != "EST":
-                continue
-            if r.get("IND") not in codes:
-                continue
-            yr = str(r.get("period", "")).strip()
-            if not yr.isdigit() or int(yr) < MIN_YEAR:
-                continue
-            v = safe_float(r.get("figure"))
-            if v is not None:
-                by_yr[yr] = by_yr.get(yr, 0.0) + v
-        return sorted((y, round(v)) for y, v in by_yr.items())
-
-    est_cn = sum_215_codes(est_cn_codes)
-    est_noncn = sum_215_codes(est_noncn_codes)
-    est_ff = sum_215_codes(est_ff_codes)
-    est_bars = sum_215_codes(est_bars_codes)
-    est_total = sum_series_dicts([s for s in [est_cn, est_noncn, est_ff, est_bars] if s])
-    add(make_series(
-        sid="fnb_establishments_by_type", industry="fnb",
-        title="Restaurant & Bar Establishments by Type",
-        subtitle="Annual active F&B establishments from C&SD Table 215-16010 (openings vs. closures)",
-        unit="Establishments", frequency="annual", chart_type="bar", is_rate=False,
-        polarity="higher_better", weight=1.0, is_structural=True,
-        source_name="C&SD Employment & Vacancies Survey", source_code="Table 215-16010 (HSIC 561–563)",
-        origin="C&SD API", raw_points=est_total, prev_series_map=prev_series_map,
-        extra_specs=[
-            {"name": "Non-Chinese Restaurants", "color": "#0284c7", "chartType": "line", "points": est_noncn},
-            {"name": "Chinese Restaurants", "color": "#e11d48", "chartType": "line", "points": est_cn},
-            {"name": "Fast Food & Food Courts", "color": "#10b981", "chartType": "line", "points": est_ff},
-            {"name": "Bars & Lounges", "color": "#8b5cf6", "chartType": "line", "points": est_bars},
-        ],
-    ))
+    # Note: F&B Establishments across all 20 official HSIC 56 sub-classes is built via
+    # build_fnb_establishments_data() and rendered as the dedicated interactive FnbEstablishmentsCard.
 
     bri_food = extract_csd_series(csd_data["660-69001"], "Q", "BRI", "Index", {"IND": "ind_QBRI_56"}, min_year=MIN_YEAR)
     add(make_series(
@@ -1554,9 +2102,22 @@ def main() -> None:
             extra_specs=[{"name": f"{bench_name} (2019=100)", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": bench_idx}] if bench_idx else None,
         ))
 
-    # Build Population Pyramid, Population Trend + Projection by Sex & Vital Stats
+    # Build structured demographic, port-traffic & F&B sub-class payloads
     pop_pyramid = build_population_pyramid(csd_data["110-01001"], csd_data.get("110-01001A")) or prev_payload.get("populationPyramid")
     pop_projection = build_population_projection(csd_data["110-01001"], csd_data.get("150-11001", [])) or prev_payload.get("populationProjection")
+    pop_fdh = build_population_fdh_data(csd_data["110-01001"], csd_data.get("110-01001A", [])) or prev_payload.get("populationFdh")
+    workforce_excl_fdh = build_workforce_excl_fdh_data(csd_data.get("110-01001A", []), csd_data.get("210-06201A", [])) or prev_payload.get("workforceExclFdh")
+    fnb_establishments = build_fnb_establishments_data(csd_data.get("215-16010", [])) or prev_payload.get("fnbEstablishments")
+    tourism_ports_rows = immd_flows.get("tourism_ports") or []
+    tourism_ports = (
+        {
+            "sourceName": "Immigration Department Daily Passenger Traffic by Control Point",
+            "origin": "ImmD Open CSV",
+            "rows": tourism_ports_rows,
+        }
+        if tourism_ports_rows
+        else prev_payload.get("tourismPorts")
+    )
     vital_stats = build_vital_stats(csd_data["115-01011"], csd_data["115-92001"]) or prev_payload.get("vitalStats")
 
     # Compute sector scorecards
@@ -1624,6 +2185,14 @@ def main() -> None:
         dashboard_payload["populationPyramid"] = pop_pyramid
     if pop_projection:
         dashboard_payload["populationProjection"] = pop_projection
+    if pop_fdh:
+        dashboard_payload["populationFdh"] = pop_fdh
+    if workforce_excl_fdh:
+        dashboard_payload["workforceExclFdh"] = workforce_excl_fdh
+    if tourism_ports:
+        dashboard_payload["tourismPorts"] = tourism_ports
+    if fnb_establishments:
+        dashboard_payload["fnbEstablishments"] = fnb_establishments
     if vital_stats:
         dashboard_payload["vitalStats"] = vital_stats
 

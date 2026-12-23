@@ -7,7 +7,7 @@ COUNTRY_NAME = "Hong Kong"
 CURRENCY_CODE = "HKD"
 MIN_YEAR = 2015
 
-# 11 tabs in display order: Macro -> 8 Approved HK Industries -> Personal Debt -> Population
+# 12 tabs in display order: Macro -> Global -> 8 Approved HK Industries -> Personal Debt -> Population
 INDUSTRIES = [
     {
         "id": "macro",
@@ -16,6 +16,14 @@ INDUSTRIES = [
         "icon": "Globe",
         "accent": "#2563eb",
         "description": "Real GDP growth, CPI inflation, HIBOR & lending rates, USD/HKD peg, business sentiment, and Hang Seng Index.",
+    },
+    {
+        "id": "global",
+        "name": "Global Economy Impact",
+        "shortName": "Global",
+        "icon": "Compass",
+        "accent": "#475569",
+        "description": "External catalysts shaping Hong Kong: US & China equities, US Treasury yield curve, CNY/JPY purchasing-power FX, oil, gold, and Bitcoin.",
     },
     {
         "id": "finance",

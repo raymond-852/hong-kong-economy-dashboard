@@ -10,24 +10,32 @@ import type {
 } from './types';
 import {
   COMPOSITE_SCORE_DETAIL,
+  FNB_ESTABLISHMENTS_DETAIL,
   getIndicatorDetail,
+  POPULATION_FDH_DETAIL,
   POPULATION_PROJECTION_DETAIL,
   POPULATION_PYRAMID_DETAIL,
+  TOURISM_PORTS_DETAIL,
   VITAL_BIRTHS_DETAIL,
   VITAL_MARRIAGES_DETAIL,
+  WORKFORCE_EXCL_FDH_DETAIL,
 } from './data/indicatorDetails';
 import { formatEventDateLabel, getEventsForIndustry } from './utils/events';
 import { getStatusStyles } from './utils/format';
 import { ChartDetailModal } from './components/ChartDetailModal';
 import { DataPipelineModal } from './components/DataPipelineModal';
 import { EventDetailModal } from './components/EventDetailModal';
+import { FnbEstablishmentsCard } from './components/FnbEstablishmentsCard';
 import { IndustryIcon } from './components/IndustryIcon';
+import { PopulationFdhCard } from './components/PopulationFdhCard';
 import { PopulationProjectionCard } from './components/PopulationProjectionCard';
 import { PopulationPyramidCard } from './components/PopulationPyramidCard';
 import { ScorecardGrid } from './components/ScorecardGrid';
 import { SectorComparisonChart } from './components/SectorComparisonChart';
 import { SeriesChartCard } from './components/SeriesChartCard';
+import { TourismPortsCard } from './components/TourismPortsCard';
 import { VitalStatsCards } from './components/VitalStatsCards';
+import { WorkforceExclFdhCard } from './components/WorkforceExclFdhCard';
 
 const TIMEFRAMES: Timeframe[] = ['1Y', '3Y', '5Y', 'ALL'];
 
@@ -232,7 +240,7 @@ export default function App() {
                     Hong Kong Economy &amp; Industry Prospects
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                    Tracking {data.meta.totalSeries} official indicators across Macro, Banking &amp; Markets, Insurance, Trade &amp; Logistics, IT/AI Hardware, Property, Retail, Tourism, Food &amp; Beverage, Personal Debt, and Population — powered directly by C&amp;SD, HKMA, RVD, ImmD, BIS, and HKEX feeds.
+                    Tracking {data.meta.totalSeries} official &amp; market indicators across Macro, Global Economy Impact, Banking &amp; Markets, Insurance, Trade &amp; Logistics, IT/AI Hardware, Property, Retail, Tourism, Food &amp; Beverage, Personal Debt, and Population — powered directly by C&amp;SD, HKMA, RVD, ImmD, BIS, US Treasury, IMF, and HKEX feeds.
                   </p>
                 </div>
 
@@ -426,6 +434,21 @@ export default function App() {
 
             {/* Metric Cards Grid */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {activeIndustry.id === 'tourism' && data.tourismPorts && (
+                <TourismPortsCard
+                  data={data.tourismPorts}
+                  timeframe={timeframe}
+                  onOpenDetail={() => setActiveDetail(TOURISM_PORTS_DETAIL)}
+                />
+              )}
+
+              {activeIndustry.id === 'fnb' && data.fnbEstablishments && (
+                <FnbEstablishmentsCard
+                  data={data.fnbEstablishments}
+                  onOpenDetail={() => setActiveDetail(FNB_ESTABLISHMENTS_DETAIL)}
+                />
+              )}
+
               {activeIndustry.id === 'population_labor' && data.populationPyramid && (
                 <PopulationPyramidCard
                   data={data.populationPyramid}
@@ -437,6 +460,20 @@ export default function App() {
                 <PopulationProjectionCard
                   data={data.populationProjection}
                   onOpenDetail={() => setActiveDetail(POPULATION_PROJECTION_DETAIL)}
+                />
+              )}
+
+              {activeIndustry.id === 'population_labor' && data.populationFdh && (
+                <PopulationFdhCard
+                  data={data.populationFdh}
+                  onOpenDetail={() => setActiveDetail(POPULATION_FDH_DETAIL)}
+                />
+              )}
+
+              {activeIndustry.id === 'population_labor' && data.workforceExclFdh && (
+                <WorkforceExclFdhCard
+                  data={data.workforceExclFdh}
+                  onOpenDetail={() => setActiveDetail(WORKFORCE_EXCL_FDH_DETAIL)}
                 />
               )}
 

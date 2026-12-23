@@ -198,27 +198,29 @@ def fetch_hotel_occupancy_csv(min_year: int = 2015) -> list[tuple[str, float]]:
 def fetch_immd_weekend_cross_border(
     mainland_cps: set[str],
     min_year: int = 2020,
-) -> dict[str, list[tuple[str, float]]]:
+) -> dict[str, Any]:
     """
-    Download Immigration Department Daily Passenger Traffic CSV and aggregate
-    Saturday-Sunday daily averages (Thousands / day) for:
-      - northbound: HK Residents Departures via Mainland land/rail/bridge checkpoints
-      - southbound: Mainland Visitors Arrivals via Mainland checkpoints
-      - net_flow:   Southbound - Northbound (negative = net weekend outflow from HK)
-      - weekday_northbound: Mon-Fri daily avg HK Residents Departures (for context)
+    Download Immigration Department Daily Passenger Traffic CSV once and aggregate:
+      1) Weekend (Sat-Sun) Cross-Border Flows (Thousands/day) for F&B tab:
+         northbound, southbound, net_flow, weekday_nb
+      2) Monthly Inbound Visitor Arrivals (Mainland + Other Visitors) by Port & Mode (Thousands)
+         for Tourism & Hospitality tab:
+         tourism_ports: list of monthly dicts
     """
     url = "https://www.immd.gov.hk/opendata/eng/transport/immigration_clearance/statistics_on_daily_passenger_traffic.csv"
     text = http_get_text(url, timeout=max(TIMEOUT, 60))
     reader = csv.DictReader(io.StringIO(text))
 
-    # Accumulate per-day totals across Mainland checkpoints
     daily_nb: dict[dt.date, float] = {}
     daily_sb: dict[dt.date, float] = {}
 
+    # Monthly inbound visitor arrivals by control-point group (raw persons -> Thousands)
+    seaport_cps = {"Macau Ferry Terminal", "China Ferry Terminal", "Kai Tak Cruise Terminal", "Harbour Control", "Tuen Mun Ferry Terminal"}
+    sz_hzmb_cps = {"Shenzhen Bay", "Hong Kong-Zhuhai-Macao Bridge"}
+    port_monthly: dict[str, dict[str, float]] = {}
+
     for row in reader:
         cp = (row.get("Control Point") or "").strip()
-        if cp not in mainland_cps:
-            continue
         date_str = (row.get("Date") or "").strip()
         try:
             d = dt.datetime.strptime(date_str, "%d-%m-%Y").date()
@@ -227,12 +229,41 @@ def fetch_immd_weekend_cross_border(
         if d.year < min_year:
             continue
         direction = (row.get("Arrival / Departure") or "").strip()
-        if direction == "Departure":
-            hk_res = safe_float(row.get("Hong Kong Residents")) or 0.0
-            daily_nb[d] = daily_nb.get(d, 0.0) + hk_res
-        elif direction == "Arrival":
-            ml_vis = safe_float(row.get("Mainland Visitors")) or 0.0
-            daily_sb[d] = daily_sb.get(d, 0.0) + ml_vis
+
+        if cp in mainland_cps:
+            if direction == "Departure":
+                hk_res = safe_float(row.get("Hong Kong Residents")) or 0.0
+                daily_nb[d] = daily_nb.get(d, 0.0) + hk_res
+            elif direction == "Arrival":
+                ml_vis = safe_float(row.get("Mainland Visitors")) or 0.0
+                daily_sb[d] = daily_sb.get(d, 0.0) + ml_vis
+
+        if direction == "Arrival":
+            vis = (safe_float(row.get("Mainland Visitors")) or 0.0) + (safe_float(row.get("Other Visitors")) or 0.0)
+            ym = d.strftime("%Y-%m")
+            bucket = port_monthly.setdefault(ym, {
+                "airport": 0.0,
+                "loWu": 0.0,
+                "lokMaChauSpur": 0.0,
+                "westKowloonHsr": 0.0,
+                "shenzhenBayHzmb": 0.0,
+                "seaportsCruise": 0.0,
+                "otherLand": 0.0,
+            })
+            if cp == "Airport":
+                bucket["airport"] += vis
+            elif cp == "Lo Wu":
+                bucket["loWu"] += vis
+            elif cp == "Lok Ma Chau Spur Line":
+                bucket["lokMaChauSpur"] += vis
+            elif cp == "Express Rail Link West Kowloon":
+                bucket["westKowloonHsr"] += vis
+            elif cp in sz_hzmb_cps:
+                bucket["shenzhenBayHzmb"] += vis
+            elif cp in seaport_cps:
+                bucket["seaportsCruise"] += vis
+            else:
+                bucket["otherLand"] += vis
 
     # Group into YYYY-MM weekend averages (Sat=5, Sun=6)
     all_dates = sorted(set(daily_nb.keys()) | set(daily_sb.keys()))
@@ -270,11 +301,39 @@ def fetch_immd_weekend_cross_border(
         if wd_vals:
             weekday_nb.append((ym, round(sum(wd_vals) / len(wd_vals) / 1000.0, 2)))
 
+    tourism_ports_rows: list[dict[str, Any]] = []
+    for ym in sorted(port_monthly.keys()):
+        b = port_monthly[ym]
+        air = round(b["airport"] / 1000.0, 2)
+        lw = round(b["loWu"] / 1000.0, 2)
+        lmc = round(b["lokMaChauSpur"] / 1000.0, 2)
+        hsr = round(b["westKowloonHsr"] / 1000.0, 2)
+        szh = round(b["shenzhenBayHzmb"] / 1000.0, 2)
+        sea = round(b["seaportsCruise"] / 1000.0, 2)
+        oth = round(b["otherLand"] / 1000.0, 2)
+        land = round(lw + lmc + hsr + szh + oth, 2)
+        tot = round(air + land + sea, 2)
+        tourism_ports_rows.append({
+            "date": ym,
+            "airport": air,
+            "loWu": lw,
+            "lokMaChauSpur": lmc,
+            "westKowloonHsr": hsr,
+            "shenzhenBayHzmb": szh,
+            "seaportsCruise": sea,
+            "otherLand": oth,
+            "airMode": air,
+            "landMode": land,
+            "seaMode": sea,
+            "total": tot,
+        })
+
     return {
         "northbound": northbound,
         "southbound": southbound,
         "net_flow": net_flow,
         "weekday_nb": weekday_nb,
+        "tourism_ports": tourism_ports_rows,
     }
 
 
@@ -422,6 +481,153 @@ def build_equal_weight_index(
         return []
 
     return [(d, round((v / base_avg) * 100.0, 2)) for d, v in sorted(raw_idx.items())]
+
+
+def fetch_tencent_index_monthly(tc_sym: str, min_year: int = 2015) -> list[tuple[str, float]]:
+    """Fetch monthly close for global/China indices (e.g., us.INX, us.NDX, sh000300, sh000001)."""
+    end_str = dt.date.today().strftime("%Y-%m-%d")
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={tc_sym},month,{min_year}-01-01,{end_str},200,qfq"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, context=SSL_CTX, timeout=20) as resp:
+        payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+    inner = (payload.get("data") or {}).get(tc_sym) or {}
+    rows = inner.get("qfqmonth") or inner.get("month") or []
+    out: dict[str, float] = {}
+    prev_px: float | None = None
+    for row in rows:
+        if len(row) < 3:
+            continue
+        d_str = str(row[0]).strip()
+        px = safe_float(row[2])
+        if len(d_str) >= 7 and px is not None and px > 0 and int(d_str[:4]) >= min_year:
+            # Guard against corrupt placeholder ticks (e.g., >80% single-month plunge to near-zero)
+            if prev_px is not None and (px < prev_px * 0.2 or px > prev_px * 5.0):
+                continue
+            out[d_str[:7]] = round(px, 2)
+            prev_px = px
+    return sorted(out.items(), key=lambda x: x[0])
+
+
+def fetch_dbnomics_monthly(
+    provider: str,
+    dataset: str,
+    series_code: str,
+    min_year: int = 2015,
+) -> list[tuple[str, float]]:
+    url = f"https://api.db.nomics.world/v22/series/{provider}/{dataset}/{series_code}?observations=1"
+    payload = http_get_json(url, timeout=25)
+    docs = payload.get("series", {}).get("docs") or []
+    if not docs:
+        return []
+    periods = docs[0].get("period") or []
+    values = docs[0].get("value") or []
+    out: dict[str, float] = {}
+    for p, v in zip(periods, values):
+        ps = str(p).strip()
+        fv = safe_float(v)
+        if len(ps) >= 7 and ps[:4].isdigit() and int(ps[:4]) >= min_year and fv is not None:
+            out[ps[:7]] = round(fv, 2)
+    return sorted(out.items(), key=lambda x: x[0])
+
+
+def fetch_sina_futures_monthly(symbol: str = "CL", min_year: int = 2015) -> list[tuple[str, float]]:
+    """Fetch global futures daily kline from Sina Finance (e.g., WTI Crude 'CL') aggregated to month-end close."""
+    url = f"https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol={urllib.parse.quote(symbol)}"
+    txt = http_get_text(url, timeout=25)
+    start = txt.find("[")
+    end = txt.rfind("]")
+    if start < 0 or end < 0:
+        return []
+    rows = json.loads(txt[start : end + 1])
+    out: dict[str, float] = {}
+    for r in rows:
+        d_str = str(r.get("date") or "").strip()
+        px = safe_float(r.get("close"))
+        if len(d_str) >= 7 and d_str[:4].isdigit() and int(d_str[:4]) >= min_year and px is not None and px > 0:
+            out[d_str[:7]] = round(px, 2)
+    return sorted(out.items(), key=lambda x: x[0])
+
+
+def fetch_binance_monthly(symbol: str, min_year: int = 2015) -> list[tuple[str, float]]:
+    """Fetch monthly close prices from Binance public klines (e.g., BTCUSDT, PAXGUSDT)."""
+    url = f"https://api.binance.com/api/v3/klines?symbol={urllib.parse.quote(symbol)}&interval=1M&limit=200"
+    rows = http_get_json(url, timeout=20)
+    out: dict[str, float] = {}
+    for r in rows:
+        if len(r) < 5:
+            continue
+        ts_ms = int(r[0])
+        d = dt.datetime.fromtimestamp(ts_ms / 1000.0, tz=dt.timezone.utc)
+        px = safe_float(r[4])
+        if d.year >= min_year and px is not None and px > 0:
+            out[d.strftime("%Y-%m")] = round(px, 2)
+    return sorted(out.items(), key=lambda x: x[0])
+
+
+def fetch_kraken_btc_monthly(min_year: int = 2015) -> list[tuple[str, float]]:
+    """Fetch early Bitcoin monthly closes (2015-2017) from Kraken public OHLC to complement Binance."""
+    url = "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=21600"
+    payload = http_get_json(url, timeout=20)
+    rows = (payload.get("result") or {}).get("XXBTZUSD") or []
+    out: dict[str, float] = {}
+    for r in rows:
+        if len(r) < 5:
+            continue
+        d = dt.datetime.fromtimestamp(int(r[0]), tz=dt.timezone.utc)
+        px = safe_float(r[4])
+        if d.year >= min_year and px is not None and px > 0:
+            out[d.strftime("%Y-%m")] = round(px, 2)
+    return sorted(out.items(), key=lambda x: x[0])
+
+
+def fetch_us_treasury_yields(min_year: int = 2015) -> dict[str, list[tuple[str, float]]]:
+    """Fetch official US Treasury Par Yield Curve daily CSVs (10 Yr & 2 Yr) aggregated to month-end."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    curr_yr = dt.date.today().year
+    years = list(range(min_year, curr_yr + 1))
+
+    def fetch_yr(yr: int) -> list[tuple[dt.date, float | None, float | None]]:
+        url = (
+            f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+            f"daily-treasury-rates.csv/{yr}/all?type=daily_treasury_yield_curve"
+            f"&field_tdr_date_value={yr}&page&_format=csv"
+        )
+        try:
+            text = http_get_text(url, timeout=20)
+        except Exception:
+            return []
+        reader = csv.DictReader(io.StringIO(text))
+        pts = []
+        for row in reader:
+            raw_d = (row.get("Date") or "").strip()
+            try:
+                d = dt.datetime.strptime(raw_d, "%m/%d/%Y").date()
+            except ValueError:
+                continue
+            y10 = safe_float(row.get("10 Yr"))
+            y2 = safe_float(row.get("2 Yr"))
+            pts.append((d, y10, y2))
+        return pts
+
+    all_pts: list[tuple[dt.date, float | None, float | None]] = []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for res in pool.map(fetch_yr, years):
+            all_pts.extend(res)
+
+    all_pts.sort(key=lambda x: x[0])
+    m10: dict[str, float] = {}
+    m2: dict[str, float] = {}
+    for d, y10, y2 in all_pts:
+        ym = d.strftime("%Y-%m")
+        if y10 is not None:
+            m10[ym] = round(y10, 2)
+        if y2 is not None:
+            m2[ym] = round(y2, 2)
+    return {
+        "us10y": sorted(m10.items(), key=lambda x: x[0]),
+        "us2y": sorted(m2.items(), key=lambda x: x[0]),
+    }
 
 
 def read_local_drop_csv(filepath: str) -> list[tuple[str, float]]:

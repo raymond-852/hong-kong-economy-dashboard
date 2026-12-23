@@ -179,6 +179,79 @@ const CUSTOM_SERIES_LINKS: Record<string, SourceLink[]> = {
       format: 'page',
     },
   ],
+  global_us_equities: [
+    {
+      label: 'S&P 500 Official Index Page',
+      url: 'https://www.spglobal.com/spdji/en/indices/equity/sp-500/',
+      format: 'page',
+    },
+    {
+      label: 'Nasdaq-100 Index Overview',
+      url: 'https://www.nasdaq.com/market-activity/index/ndx',
+      format: 'page',
+    },
+  ],
+  global_china_equities: [
+    {
+      label: 'CSI 300 Official Index Page',
+      url: 'https://www.csindex.com.cn/#/indices/family/detail?indexCode=000300',
+      format: 'page',
+    },
+    {
+      label: 'Shanghai Stock Exchange Market Data',
+      url: 'https://english.sse.com.cn/markets/indices/data/list/',
+      format: 'page',
+    },
+  ],
+  global_us_treasury: [
+    {
+      label: 'US Treasury Par Yield Curve — CSV (Current Year)',
+      url: 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv',
+      format: 'csv',
+    },
+    {
+      label: 'US Treasury Interest Rates Portal',
+      url: 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026',
+      format: 'page',
+    },
+  ],
+  global_fx_cny_jpy: hkmaTableLinks('T060101.xls', 'section6_1', 'Exchange Rates (Table 6.1.1)'),
+  global_wti_oil: [
+    {
+      label: 'IMF Primary Commodity Prices (WTI) — DBnomics',
+      url: 'https://db.nomics.world/IMF/PCPS/M.W00.POILWTI.USD',
+      format: 'page',
+    },
+    {
+      label: 'US EIA Crude Oil Spot Prices',
+      url: 'https://www.eia.gov/dnav/pet/pet_pri_spt_s1_m.htm',
+      format: 'page',
+    },
+  ],
+  global_gold_price: [
+    {
+      label: 'IMF Primary Commodity Prices (Gold) — DBnomics',
+      url: 'https://db.nomics.world/IMF/PCPS/M.W00.PGOLD.USD',
+      format: 'page',
+    },
+    {
+      label: 'World Gold Council Gold Price Hub',
+      url: 'https://www.gold.org/goldhub/data/gold-prices',
+      format: 'page',
+    },
+  ],
+  global_bitcoin: [
+    {
+      label: 'HKEX Virtual Asset Spot ETFs',
+      url: 'https://www.hkex.com.hk/Products/Securities/Exchange-Traded-Products?sc_lang=en',
+      format: 'page',
+    },
+    {
+      label: 'Binance BTC/USDT Historical Data',
+      url: 'https://www.binance.com/en/trade/BTC_USDT',
+      format: 'page',
+    },
+  ],
 };
 
 export function getSourceLinksForSeries(

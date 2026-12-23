@@ -205,6 +205,79 @@ export interface PopulationProjectionData {
   rows: PopulationTrendRow[];
 }
 
+export interface TourismPortRow {
+  date: string;
+  airport: number;
+  loWu: number;
+  lokMaChauSpur: number;
+  westKowloonHsr: number;
+  shenzhenBayHzmb: number;
+  seaportsCruise: number;
+  otherLand: number;
+  airMode: number;
+  landMode: number;
+  seaMode: number;
+  total: number;
+}
+
+export interface TourismPortsData {
+  sourceName: string;
+  origin: DataOrigin;
+  rows: TourismPortRow[];
+}
+
+export interface FnbSubClassItem {
+  code: string;
+  name: string;
+  shortName: string;
+  latest: number;
+  yoyPct: number | null;
+  vs2019Pct: number | null;
+  byYear: Record<string, number>;
+}
+
+export interface FnbEstablishmentsData {
+  sourceName: string;
+  origin: DataOrigin;
+  years: string[];
+  latestYear: string;
+  totalLatest: number;
+  totalByYear: Record<string, number>;
+  subClasses: FnbSubClassItem[];
+}
+
+export interface PopulationFdhRow {
+  year: string;
+  totalM: number;
+  localMaleM: number;
+  localFemaleM: number;
+  fdhFemaleK: number;
+  fdhMaleK: number;
+  fdhTotalK: number;
+  fdhSharePct: number;
+}
+
+export interface PopulationFdhData {
+  sourceName: string;
+  origin: DataOrigin;
+  rows: PopulationFdhRow[];
+}
+
+export interface WorkforceExclFdhRow {
+  year: string;
+  totalPopExclFdhM: number;
+  workingAgeExclFdhM: number;
+  labourForceExclFdhM: number;
+  workforceShareOfPopPct: number;
+  lfprExclFdhPct: number | null;
+}
+
+export interface WorkforceExclFdhData {
+  sourceName: string;
+  origin: DataOrigin;
+  rows: WorkforceExclFdhRow[];
+}
+
 export interface DashboardPayload {
   meta: DashboardMeta;
   industries: IndustryMeta[];
@@ -213,6 +286,10 @@ export interface DashboardPayload {
   localConnectors: LocalConnector[];
   populationPyramid?: PopulationPyramidData;
   populationProjection?: PopulationProjectionData;
+  populationFdh?: PopulationFdhData;
+  workforceExclFdh?: WorkforceExclFdhData;
+  tourismPorts?: TourismPortsData;
+  fnbEstablishments?: FnbEstablishmentsData;
   vitalStats?: VitalStatsData;
 }
 

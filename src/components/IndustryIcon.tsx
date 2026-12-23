@@ -1,6 +1,7 @@
 import {
   Activity,
   Building2,
+  Compass,
   Cpu,
   CreditCard,
   Globe,
@@ -22,6 +23,8 @@ export function IndustryIcon({ name, className = 'h-4 w-4' }: IndustryIconProps)
   switch (name) {
     case 'Globe':
       return <Globe className={className} />;
+    case 'Compass':
+      return <Compass className={className} />;
     case 'Landmark':
       return <Landmark className={className} />;
     case 'ShieldCheck':

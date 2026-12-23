@@ -36,7 +36,7 @@
       "color": "#4f46e5",
       "startDate": "2022-03",
       "endDate": "2023-07",
-      "industries": ["macro", "finance", "property", "personal_debt"],
+      "industries": ["macro", "global", "finance", "property", "personal_debt"],
       "summary": "Under Hong Kong's Linked Exchange Rate System, HKMA Base Rate rose from 0.50% to 5.75%, pushing 1M HIBOR above 5% and raising prime mortgage rates sharply.",
       "businessImpact": "Expanded bank net interest margins initially, but weighed heavily on residential/office property valuations, pushed mortgages into negative equity, and slowed corporate credit demand."
     },
@@ -96,7 +96,7 @@
       "category": "Monetary Policy",
       "color": "#2563eb",
       "date": "2024-09",
-      "industries": ["macro", "finance", "property", "personal_debt", "insurance"],
+      "industries": ["macro", "global", "finance", "property", "personal_debt", "insurance"],
       "summary": "Following the US Federal Reserve's 50 bps pivot in September 2024, HKMA cut the Base Rate and major Hong Kong banks began lowering Best Lending Rates ahead of schedule.",
       "businessImpact": "Lowered mortgage servicing burdens, eased negative-equity pressure, rotated household savings from bank time deposits into equities and life-insurance savings plans, and lifted HKEX liquidity."
     },
@@ -121,7 +121,7 @@
       "color": "#7c3aed",
       "startDate": "2025-01",
       "endDate": "2026-10",
-      "industries": ["macro", "trade_logistics", "tech_ai"],
+      "industries": ["macro", "global", "trade_logistics", "tech_ai"],
       "summary": "Explosive global AI infrastructure buildout propelled Hong Kong's re-exports of semiconductors, servers, and automatic data processing equipment (SITC 75 + 77) above 50% of total merchandise exports.",
       "businessImpact": "Anchored Hong Kong's 2025–2026 real GDP acceleration, lifted HKIA air-cargo tonnage and IT services receipts, and fueled strong investor demand for Hong Kong AI & data-center equities."
     },
