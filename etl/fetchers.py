@@ -125,6 +125,42 @@ def fetch_hkma_records(endpoint_path: str, pagesize: int = 220) -> list[dict[str
     return payload.get("result", {}).get("records", [])
 
 
+def fetch_hkma_monetary_base_monthly(min_year: int = 2015) -> dict[str, list[tuple[str, float]]]:
+    """
+    Fetch full-history HKD Monetary Base & Aggregate Balance (2002-Latest) from
+    HKMA Daily Monetary Statistics API, aggregated to month-end values in HK$B.
+    Matches HKMA Monthly Statistical Bulletin Table 1.1 exactly while extending history to 2015+.
+    """
+    url = (
+        "https://api.hkma.gov.hk/public/market-data-and-statistics/"
+        "daily-monetary-statistics/daily-figures-monetary-base?offset=0&pagesize=3800"
+    )
+    payload = http_get_json(url, timeout=30)
+    records = payload.get("result", {}).get("records", [])
+    # Sort ascending by end_of_date so the last trading day of each month overwrites earlier days
+    records_sorted = sorted(
+        (r for r in records if r.get("end_of_date")),
+        key=lambda r: str(r.get("end_of_date")),
+    )
+    mb_map: dict[str, float] = {}
+    ab_map: dict[str, float] = {}
+    for rec in records_sorted:
+        d_str = str(rec.get("end_of_date") or "").strip()
+        if len(d_str) < 7 or not d_str[:4].isdigit() or int(d_str[:4]) < min_year:
+            continue
+        ym = d_str[:7]
+        mb = safe_float(rec.get("mb_bf_disc_win_total"))
+        ab = safe_float(rec.get("aggr_balance_bf_disc_win"))
+        if mb is not None:
+            mb_map[ym] = round(mb * 0.001, 4)
+        if ab is not None:
+            ab_map[ym] = round(ab * 0.001, 4)
+    return {
+        "monetary_base": sorted(mb_map.items(), key=lambda x: x[0]),
+        "aggr_balance": sorted(ab_map.items(), key=lambda x: x[0]),
+    }
+
+
 def extract_hkma_series(
     records: list[dict[str, Any]],
     date_field: str,

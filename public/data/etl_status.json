@@ -1,14 +1,22 @@
 {
-  "generatedAt": "2026-12-23T11:19:40Z",
+  "generatedAt": "2026-12-23T16:32:49Z",
   "etlMode": "local",
   "totalSeries": 69,
-  "newDataUpdates": [],
-  "failedCloudFetches": [
+  "newDataUpdates": [
     {
-      "id": "global_csi300",
-      "title": "CSI 300 Monthly",
-      "error": "HTTP Error 501: Not Implemented"
+      "id": "finance_monetary_base",
+      "title": "HK Monetary Base & Interbank Liquidity",
+      "previousDate": "2026-11",
+      "latestDate": "2026-12"
     },
+    {
+      "id": "finance_hkex_mktcap",
+      "title": "HKEX Total Stock Market Capitalization",
+      "previousDate": "2026-11",
+      "latestDate": "2026-Q3"
+    }
+  ],
+  "failedCloudFetches": [
     {
       "id": "bis_hh_debt",
       "title": "BIS Household Debt-to-GDP",
@@ -18,216 +26,11 @@
       "id": "bis_dsr",
       "title": "BIS Private Non-Financial DSR",
       "error": "HTTP Error 503: Service Unavailable"
-    },
-    {
-      "id": "hkex_0012.HK",
-      "title": "HKEX 0012.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0005.HK",
-      "title": "HKEX 0005.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0001.HK",
-      "title": "HKEX 0001.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0016.HK",
-      "title": "HKEX 0016.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0023.HK",
-      "title": "HKEX 0023.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0020.HK",
-      "title": "HKEX 0020.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0045.HK",
-      "title": "HKEX 0045.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0052.HK",
-      "title": "HKEX 0052.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0066.HK",
-      "title": "HKEX 0066.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0069.HK",
-      "title": "HKEX 0069.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0178.HK",
-      "title": "HKEX 0178.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0316.HK",
-      "title": "HKEX 0316.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0341.HK",
-      "title": "HKEX 0341.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0345.HK",
-      "title": "HKEX 0345.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0293.HK",
-      "title": "HKEX 0293.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0388.HK",
-      "title": "HKEX 0388.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0522.HK",
-      "title": "HKEX 0522.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0590.HK",
-      "title": "HKEX 0590.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0700.HK",
-      "title": "HKEX 0700.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0636.HK",
-      "title": "HKEX 0636.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_0823.HK",
-      "title": "HKEX 0823.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1137.HK",
-      "title": "HKEX 1137.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1199.HK",
-      "title": "HKEX 1199.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1299.HK",
-      "title": "HKEX 1299.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1686.HK",
-      "title": "HKEX 1686.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1113.HK",
-      "title": "HKEX 1113.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1828.HK",
-      "title": "HKEX 1828.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1929.HK",
-      "title": "HKEX 1929.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1972.HK",
-      "title": "HKEX 1972.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_2318.HK",
-      "title": "HKEX 2318.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_1997.HK",
-      "title": "HKEX 1997.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_2343.HK",
-      "title": "HKEX 2343.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_2378.HK",
-      "title": "HKEX 2378.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_2388.HK",
-      "title": "HKEX 2388.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_2628.HK",
-      "title": "HKEX 2628.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_6811.HK",
-      "title": "HKEX 6811.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_2888.HK",
-      "title": "HKEX 2888.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_9698.HK",
-      "title": "HKEX 9698.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_9961.HK",
-      "title": "HKEX 9961.HK",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_^HSI",
-      "title": "HKEX ^HSI",
-      "error": "HTTP Error 429: Too Many Requests"
-    },
-    {
-      "id": "hkex_^HSTECH",
-      "title": "HKEX ^HSTECH",
-      "error": "HTTP Error 429: Too Many Requests"
     }
   ],
   "staleSeries": [],
   "needsLocalAttention": false,
   "localAttentionReasons": [
-    "44 upstream endpoint fetch error(s) encountered"
+    "2 upstream endpoint fetch error(s) encountered"
   ]
 }

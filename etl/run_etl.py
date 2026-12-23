@@ -37,6 +37,7 @@ from etl.fetchers import (
     fetch_csd_table,
     fetch_dbnomics_monthly,
     fetch_hkex_batch_quotes,
+    fetch_hkma_monetary_base_monthly,
     fetch_hkma_records,
     fetch_hotel_occupancy_csv,
     fetch_immd_weekend_cross_border,
@@ -988,7 +989,7 @@ def main() -> None:
 
     # 1. Parallel fetch of all C&SD tables, HKMA endpoints, RVD CSVs, Hotel CSV, ImmD CSV, BIS SDMX, Yahoo tickers
     csd_ids = [
-        "310-31003", "510-60001A", "510-60002", "330-41001", "660-69001",
+        "310-31003", "340-95003", "510-60001A", "510-60002", "330-41001", "660-69001",
         "410-50001", "410-50032", "410-92011", "410-55290", "710-86001",
         "615-66001", "620-67001", "620-67002", "650-80001", "650-80006",
         "650-80004", "625-68001", "625-68004", "215-16010", "110-01001", "110-01001A", "150-11001",
@@ -1031,6 +1032,7 @@ def main() -> None:
         immd_f = pool.submit(safe_call, "immd_wknd", "ImmD Daily Passenger Traffic", fetch_immd_weekend_cross_border, MAINLAND_CONTROL_POINTS, 2020)
         bis_hh_f = pool.submit(safe_call, "bis_hh_debt", "BIS Household Debt-to-GDP", fetch_bis_sdmx_series, "WS_TC", "Q.HK.H.A.M.770.A", MIN_YEAR)
         bis_dsr_f = pool.submit(safe_call, "bis_dsr", "BIS Private Non-Financial DSR", fetch_bis_sdmx_series, "WS_DSR", "Q.HK.P", MIN_YEAR)
+        hkma_monbase_f = pool.submit(safe_call, "hkma_monbase_full", "HKMA Daily Monetary Base (2015+)", fetch_hkma_monetary_base_monthly, MIN_YEAR)
 
         # Global Economy Impact feeds (no API keys required)
         us_sp500_f = pool.submit(safe_call, "global_sp500", "S&P 500 Monthly", fetch_tencent_index_monthly, "us.INX", MIN_YEAR)
@@ -1069,6 +1071,7 @@ def main() -> None:
         immd_flows = immd_f.result() or {}
         bis_hh_debt = bis_hh_f.result() or []
         bis_dsr = bis_dsr_f.result() or []
+        hkma_monbase_full = hkma_monbase_f.result() or {}
 
         us_sp500 = us_sp500_f.result() or []
         us_ndx = us_ndx_f.result() or []
@@ -1321,28 +1324,35 @@ def main() -> None:
         extra_specs=[{"name": "Total Bank Loans (HK$T)", "color": "#f59e0b", "chartType": "line", "points": loans_all}],
     ))
 
-    mon_base = extract_hkma_series(hkma_data["financial/monetary-statistics"], "end_of_month", "monetary_base_total", scale=0.001, min_year=MIN_YEAR)
-    aggr_bal = extract_hkma_series(hkma_data["financial/monetary-statistics"], "end_of_month", "aggr_balance", scale=0.001, min_year=MIN_YEAR)
+    mon_base_msb = extract_hkma_series(hkma_data["financial/monetary-statistics"], "end_of_month", "monetary_base_total", scale=0.001, min_year=MIN_YEAR)
+    aggr_bal_msb = extract_hkma_series(hkma_data["financial/monetary-statistics"], "end_of_month", "aggr_balance", scale=0.001, min_year=MIN_YEAR)
+    mon_base = merge_monthly_series(hkma_monbase_full.get("monetary_base") or [], mon_base_msb)
+    aggr_bal = merge_monthly_series(hkma_monbase_full.get("aggr_balance") or [], aggr_bal_msb)
     add(make_series(
         sid="finance_monetary_base", industry="finance",
         title="HK Monetary Base & Interbank Liquidity",
-        subtitle="Total HKD Monetary Base backed by Exchange Fund (HK$B)",
+        subtitle="Total HKD Monetary Base & Aggregate Balance backed by Exchange Fund (HK$B, 2015–Latest)",
         unit="HK$B", frequency="monthly", chart_type="area", is_rate=False,
         polarity="higher_better", weight=0.8,
-        source_name="HKMA Monetary Statistics", source_code="financial/monetary-statistics",
+        source_name="HKMA Daily & Monthly Monetary Statistics", source_code="daily-figures-monetary-base & Table 1.1",
         origin="HKMA API", raw_points=mon_base, prev_series_map=prev_series_map,
         extra_specs=[{"name": "Aggregate Balance (HK$B)", "color": "#10b981", "chartType": "line", "points": aggr_bal}],
     ))
 
-    hkex_cap = extract_hkma_series(hkma_data["financial/capital-market-statistics"], "end_of_month", "eq_mkt_ttl_stock_cap", scale=1e-6, min_year=MIN_YEAR)
+    # Full 2015–Latest quarterly HKEX Market Cap: C&SD Table 340-95003 (Main Board + GEM) merged with latest HKMA Table 1.3 quarter-ends
+    hkex_mb_q = extract_csd_series(csd_data["340-95003"], "Q", "TMC", "HK$ billion", {"SECURITIES_MARKET": "MB"}, scale=0.001, min_year=MIN_YEAR)
+    hkex_gem_q = extract_csd_series(csd_data["340-95003"], "Q", "TMC", "HK$ billion", {"SECURITIES_MARKET": "GEM"}, scale=0.001, min_year=MIN_YEAR)
+    hkex_cap_csd = sum_series_dicts([s for s in [hkex_mb_q, hkex_gem_q] if s])
+    hkex_cap_hkma_q = extract_hkma_series(hkma_data["financial/capital-market-statistics"], "end_of_month", "eq_mkt_ttl_stock_cap", as_quarter=True, scale=1e-6, min_year=MIN_YEAR)
+    hkex_cap = merge_monthly_series(hkex_cap_csd, hkex_cap_hkma_q)
     add(make_series(
         sid="finance_hkex_mktcap", industry="finance",
         title="HKEX Total Stock Market Capitalization",
-        subtitle="Main Board & GEM combined equity market cap (HK$ Trillion)",
-        unit="HK$T", frequency="monthly", chart_type="area", is_rate=False,
+        subtitle="Main Board & GEM combined quarter-end equity market cap (HK$ Trillion, 2015–Latest)",
+        unit="HK$T", frequency="quarterly", chart_type="area", is_rate=False,
         polarity="higher_better", weight=1.3,
-        source_name="HKMA / HKEX Capital Market Statistics", source_code="financial/capital-market-statistics",
-        origin="HKMA API", raw_points=hkex_cap, prev_series_map=prev_series_map,
+        source_name="HKEX / C&SD & HKMA Capital Market Statistics", source_code="C&SD Table 340-95003 & HKMA Table 1.3",
+        origin="C&SD & HKMA API", raw_points=hkex_cap, prev_series_map=prev_series_map,
     ))
 
     bri_bank = extract_csd_series(csd_data["660-69001"], "Q", "BRI", "Index", {"IND": "ind_QBRI_6412_6413"}, min_year=MIN_YEAR)

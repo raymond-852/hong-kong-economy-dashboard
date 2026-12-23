@@ -67,8 +67,23 @@ const CUSTOM_SERIES_LINKS: Record<string, SourceLink[]> = {
     ...hkmaTableLinks('T0302.xls', 'section3_2', 'Customer Deposits (Table 3.2)'),
     ...hkmaTableLinks('T030401.xls', 'section3_4', 'Loans & Advances (Table 3.4.1)'),
   ],
-  finance_monetary_base: hkmaTableLinks('T0101.xls', 'section1_1', 'Monetary Statistics (Table 1.1)'),
-  finance_hkex_mktcap: hkmaTableLinks('T0103.xls', 'section1_3', 'Capital Market Statistics (Table 1.3)'),
+  finance_monetary_base: [
+    ...hkmaTableLinks('T0101.xls', 'section1_1', 'Monetary Statistics (Table 1.1)'),
+    {
+      label: 'HKMA Daily Monetary Base — Open API',
+      url: 'https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/daily-figures-monetary-base/',
+      format: 'page',
+    },
+  ],
+  finance_hkex_mktcap: [
+    ...csdTableLinks('340-95003', 'HKEX Securities Market Stats'),
+    ...hkmaTableLinks('T0103.xls', 'section1_3', 'Capital Market Statistics (Table 1.3)'),
+    {
+      label: 'SFC Table A1 — Stock Market Highlights (.xlsx)',
+      url: 'https://www.sfc.hk/-/media/EN/files/SOM/MarketStatistics/a01x.xlsx',
+      format: 'excel',
+    },
+  ],
   tech_ai_export_share: [
     ...csdTableLinks('410-50032', 'SITC 75+77 Exports'),
     ...csdTableLinks('410-50001', 'Total Exports'),
