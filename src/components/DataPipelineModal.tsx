@@ -1,5 +1,6 @@
-import { CheckCircle2, Cloud, ExternalLink, HardDrive, RefreshCw, Terminal, X } from 'lucide-react';
+import { CheckCircle2, Cloud, ExternalLink, FileSpreadsheet, HardDrive, RefreshCw, Terminal, X } from 'lucide-react';
 import type { DashboardPayload } from '../types';
+import { getSourceLinksForSeries } from '../data/sourceLinks';
 import { formatUtcTimestamp, getFreshnessMeta } from '../utils/format';
 
 interface DataPipelineModalProps {
@@ -175,17 +176,49 @@ export function DataPipelineModal({ open, data, onClose }: DataPipelineModalProp
                   <th className="px-3 py-2.5">Indicator</th>
                   <th className="px-3 py-2.5">Origin</th>
                   <th className="px-3 py-2.5">Latest</th>
+                  <th className="px-3 py-2.5">Source</th>
                   <th className="px-3 py-2.5 text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
                 {series.map((s) => {
                   const fm = getFreshnessMeta(s.freshness);
+                  const links = getSourceLinksForSeries(s);
+                  const primaryFile = links.find((l) => l.format === 'excel' || l.format === 'csv');
+                  const primaryPage = links.find((l) => l.format === 'page');
                   return (
                     <tr key={s.id} className="hover:bg-slate-50/70">
                       <td className="px-3 py-2 font-medium text-slate-900">{s.title}</td>
                       <td className="px-3 py-2 text-slate-500">{s.origin}</td>
                       <td className="px-3 py-2 font-mono text-slate-700">{s.latestDate ?? '—'}</td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1.5">
+                          {primaryFile && (
+                            <a
+                              href={primaryFile.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={primaryFile.label}
+                              aria-label={primaryFile.label}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 transition hover:bg-emerald-100"
+                            >
+                              <FileSpreadsheet className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                          {primaryPage && (
+                            <a
+                              href={primaryPage.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={primaryPage.label}
+                              aria-label={primaryPage.label}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-3 py-2 text-right">
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${fm.pill}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${fm.dot}`} />

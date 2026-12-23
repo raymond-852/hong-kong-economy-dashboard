@@ -1,4 +1,5 @@
 import type { IndicatorDetail, SeriesItem } from '../types';
+import { csdTableLinks, getSourceLinksForSeries } from './sourceLinks';
 
 export const COMPOSITE_SCORE_DETAIL: IndicatorDetail = {
   id: 'composite_score',
@@ -37,6 +38,10 @@ export const POPULATION_PYRAMID_DETAIL: IndicatorDetail = {
   frequency: 'Annual (Mid-Year)',
   origin: 'C&SD API',
   scoringRole: 'Structural demographic context (non-scored hero)',
+  sourceLinks: [
+    ...csdTableLinks('110-01001', 'Incl. FDH'),
+    ...csdTableLinks('110-01001A', 'Excl. FDH'),
+  ],
 };
 
 export const POPULATION_PROJECTION_DETAIL: IndicatorDetail = {
@@ -57,6 +62,10 @@ export const POPULATION_PROJECTION_DETAIL: IndicatorDetail = {
   frequency: 'Annual (Mid-Year Actual + Projected)',
   origin: 'C&SD API',
   scoringRole: 'Long-term structural demographic outlook (non-scored)',
+  sourceLinks: [
+    ...csdTableLinks('110-01001', 'Actual Population'),
+    ...csdTableLinks('150-11001', '2027–2046 Projection'),
+  ],
 };
 
 export const VITAL_BIRTHS_DETAIL: IndicatorDetail = {
@@ -78,6 +87,7 @@ export const VITAL_BIRTHS_DETAIL: IndicatorDetail = {
   frequency: 'Annual',
   origin: 'C&SD API',
   scoringRole: 'Structural demographic context',
+  sourceLinks: csdTableLinks('115-01011', 'Vital Events'),
 };
 
 export const VITAL_MARRIAGES_DETAIL: IndicatorDetail = {
@@ -97,6 +107,10 @@ export const VITAL_MARRIAGES_DETAIL: IndicatorDetail = {
   frequency: 'Annual',
   origin: 'C&SD API',
   scoringRole: 'Structural household formation indicator',
+  sourceLinks: [
+    ...csdTableLinks('115-01011', 'Marriages'),
+    ...csdTableLinks('115-92001', 'Divorces'),
+  ],
 };
 
 const CUSTOM_DETAILS: Record<string, Partial<IndicatorDetail>> = {
@@ -221,5 +235,6 @@ export function getIndicatorDetail(series: SeriesItem): IndicatorDetail {
     frequency: series.frequency.charAt(0).toUpperCase() + series.frequency.slice(1),
     origin: series.origin,
     scoringRole: polarityDesc,
+    sourceLinks: getSourceLinksForSeries(series),
   };
 }

@@ -252,7 +252,7 @@ LOCAL_CONNECTORS = [
         "title": "HKTB Hotel Occupancy Rate (Local CSV Override)",
         "filename": "hktb_hotel_occupancy_override.csv",
         "sourceName": "Tourism Commission / HKTB",
-        "portalUrl": "https://data.gov.hk/en-data/dataset/hk-cedb-tc-hotel-room-occupancy-rate",
+        "portalUrl": "https://data.gov.hk/en-data/dataset/hk-cstb-cstb_tc-tc-hotel-room-occupancy-rate",
         "unit": "%",
         "frequency": "monthly",
         "chartType": "line",

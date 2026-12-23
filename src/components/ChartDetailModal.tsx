@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpen, Calculator, Database, Lightbulb, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Calculator, Database, ExternalLink, FileSpreadsheet, Lightbulb, X } from 'lucide-react';
 import type { IndicatorDetail } from '../types';
 
 interface ChartDetailModalProps {
@@ -123,6 +123,41 @@ export function ChartDetailModal({ detail, onClose }: ChartDetailModalProps) {
                 <dd className="font-semibold text-slate-800">{detail.scoringRole}</dd>
               </div>
             </dl>
+
+            {detail.sourceLinks && detail.sourceLinks.length > 0 && (
+              <div className="mt-3.5 border-t border-slate-100 pt-3">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Direct Official Data &amp; Landing Pages
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {detail.sourceLinks.map((lnk) => {
+                    const isSpreadsheet = lnk.format === 'excel' || lnk.format === 'csv';
+                    return (
+                      <a
+                        key={`${lnk.format}-${lnk.url}`}
+                        href={lnk.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          lnk.format === 'excel'
+                            ? 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100'
+                            : lnk.format === 'csv'
+                              ? 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-200 hover:bg-teal-100'
+                              : 'bg-slate-50 text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                        }`}
+                      >
+                        {isSpreadsheet ? (
+                          <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span>{lnk.label}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </section>
         </div>
       </div>

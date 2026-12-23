@@ -242,6 +242,12 @@ export interface PolicyEventsPayload {
   events: PolicyEvent[];
 }
 
+export interface SourceLink {
+  label: string;
+  url: string;
+  format: 'excel' | 'csv' | 'page';
+}
+
 export interface IndicatorDetail {
   id: string;
   title: string;
@@ -257,4 +263,5 @@ export interface IndicatorDetail {
   frequency: string;
   origin: string;
   scoringRole: string;
+  sourceLinks?: SourceLink[];
 }
