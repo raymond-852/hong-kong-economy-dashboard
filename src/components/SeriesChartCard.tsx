@@ -223,11 +223,25 @@ function buildSeriesOption(params: {
 
   const primaryLabel = PRIMARY_LABEL_MAP[series.id] ?? series.title;
 
+  // Determine series-level bar color so the ECharts legend swatch always matches the bars
+  // (without series-level itemStyle.color, ECharts falls back to default palette blue #5470c6)
+  const nonNullVals = values.filter((v): v is number => v !== null && v !== undefined);
+  const negCount = nonNullVals.filter((v) => v < 0).length;
+  const latestNonNull = nonNullVals.length > 0 ? nonNullVals[nonNullVals.length - 1] : 0;
+  const primaryBarColor = isChangeMode
+    ? latestNonNull >= 0
+      ? '#10b981'
+      : '#f43f5e'
+    : nonNullVals.length > 0 && negCount > nonNullVals.length / 2
+      ? '#f43f5e'
+      : accentColor;
+
   const primarySeries: echarts.SeriesOption = isBar
     ? {
         name: viewMode === 'value' ? primaryLabel : viewMode === 'yoy' ? 'YoY Change' : `${popLabel} Change`,
         type: 'bar',
         barMaxWidth: enableDataZoom ? 28 : isCompact ? 12 : 18,
+        itemStyle: { color: primaryBarColor },
         markLine: combinedMarkLine,
         markArea: combinedMarkArea,
         data: values.map((v) => ({
@@ -394,7 +408,16 @@ function buildSeriesOption(params: {
               .join('')
           : '';
 
-        const primaryDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${accentColor};border:1px solid rgba(255,255,255,0.5);margin-right:6px;vertical-align:middle"></span>`;
+        const hoveredDotColor = isBar
+          ? isChangeMode
+            ? (viewMode === 'yoy' ? obs.yoy ?? 0 : obs.pop ?? 0) >= 0
+              ? '#10b981'
+              : '#f43f5e'
+            : obs.value >= 0
+              ? accentColor
+              : '#f43f5e'
+          : accentColor;
+        const primaryDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${hoveredDotColor};border:1px solid rgba(255,255,255,0.5);margin-right:6px;vertical-align:middle"></span>`;
 
         const hitEvents = eventsAtDate.get(obs.date) ?? [];
         const eventLines = hitEvents
