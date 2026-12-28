@@ -300,6 +300,92 @@ export interface UpdateLogEntry {
   updates: UpdateLogItem[];
 }
 
+export type FdhFilterMode = 'excl' | 'incl';
+
+export interface WageFdhSplit<T> {
+  exclFdh: T;
+  inclFdh: T;
+}
+
+export interface HouseholdIncomeRow {
+  date: string;
+  all: number;
+  size1: number | null;
+  size2: number | null;
+  size3: number | null;
+  size4: number | null;
+  size5Plus: number | null;
+}
+
+export interface GenderEarningsRow {
+  date: string;
+  total: number;
+  male: number;
+  female: number;
+  gapPct: number;
+}
+
+export interface AgeEarningsGroup {
+  ageGroup: string;
+  total: number;
+  male: number;
+  female: number;
+}
+
+export interface AgeEarningsSnapshot {
+  latestPeriod: string;
+  groups: AgeEarningsGroup[];
+  trendYears: string[];
+  byAgeYear: Record<string, Record<string, number>>;
+}
+
+export interface OccupationEarningsItem {
+  code: string;
+  name: string;
+  total: number;
+  male: number | null;
+  female: number | null;
+  yoyPct: number | null;
+}
+
+export interface OccupationEarningsData {
+  latestPeriod: string;
+  occupations: OccupationEarningsItem[];
+  trendYears: string[];
+  byOccYear: Record<string, Record<string, number>>;
+}
+
+export interface IndustryWageSpreadItem {
+  code: string;
+  name: string;
+  latestYear: string;
+  p25: number;
+  median: number;
+  p75: number;
+  yoyPct: number | null;
+}
+
+export interface IndustryMmeeItem {
+  code: string;
+  name: string;
+  total: number;
+  male: number | null;
+  female: number | null;
+  yoyPct: number | null;
+}
+
+export interface WageAnalyticsData {
+  householdIncome: WageFdhSplit<HouseholdIncomeRow[]>;
+  genderTrend: WageFdhSplit<GenderEarningsRow[]>;
+  ageEarnings: WageFdhSplit<AgeEarningsSnapshot>;
+  occupationEarnings: WageFdhSplit<OccupationEarningsData>;
+  industryMmee: WageFdhSplit<{ latestPeriod: string; items: IndustryMmeeItem[] }>;
+  industrySpread: {
+    latestYear: string;
+    items: IndustryWageSpreadItem[];
+  };
+}
+
 export interface DashboardPayload {
   meta: DashboardMeta;
   industries: IndustryMeta[];
@@ -307,6 +393,7 @@ export interface DashboardPayload {
   series: SeriesItem[];
   localConnectors: LocalConnector[];
   updateLog?: UpdateLogEntry[];
+  wageAnalytics?: WageAnalyticsData;
   populationPyramid?: PopulationPyramidData;
   populationProjection?: PopulationProjectionData;
   populationFdh?: PopulationFdhData;

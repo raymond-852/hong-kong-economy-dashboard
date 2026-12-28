@@ -490,6 +490,306 @@ def build_workforce_excl_fdh_data(
     }
 
 
+def _extract_aehs_pct(
+    rows_23015: list[dict[str, Any]],
+    ind_code: str,
+    pct_token: str,
+    min_year: int = MIN_YEAR,
+) -> list[tuple[str, float]]:
+    out: dict[str, float] = {}
+    for r in rows_23015:
+        if r.get("freq") != "Y" or r.get("sv") != "MW":
+            continue
+        if str(r.get("IND", "")) != ind_code:
+            continue
+        if str(r.get("EMP_NATURE", "")) != "":
+            continue
+        if pct_token not in str(r.get("svDesc", "")):
+            continue
+        yr = str(r.get("period", "")).strip()
+        if not yr.isdigit() or int(yr) < min_year:
+            continue
+        v = safe_float(r.get("figure"))
+        if v is not None:
+            out[yr] = round(v)
+    return sorted(out.items(), key=lambda x: x[0])
+
+
+def build_wage_analytics(csd_data: dict[str, list[dict[str, Any]]]) -> dict[str, Any] | None:
+    """Build multi-perspective Wages, Salaries & Household Income analytics (Excl. & Incl. FDH)."""
+    q_map = {"03": "Q1", "06": "Q2", "09": "Q3", "12": "Q4"}
+
+    def parse_hh(rows: list[dict[str, Any]], sv: str) -> list[dict[str, Any]]:
+        by_q: dict[str, dict[str, float]] = {}
+        for r in rows:
+            if r.get("freq") != "Q" or r.get("sv") != sv:
+                continue
+            p = str(r.get("period", ""))
+            if len(p) != 6 or p[4:6] not in q_map or int(p[:4]) < MIN_YEAR:
+                continue
+            v = safe_float(r.get("figure"))
+            if v is None:
+                continue
+            q = f"{p[:4]}-{q_map[p[4:6]]}"
+            sz = str(r.get("HHSIZE", "")).strip()
+            by_q.setdefault(q, {})[sz] = round(v)
+        out = []
+        for q in sorted(by_q.keys()):
+            rec = by_q[q]
+            if "" not in rec:
+                continue
+            out.append({
+                "date": q,
+                "all": rec[""],
+                "size1": rec.get("1"),
+                "size2": rec.get("2"),
+                "size3": rec.get("3"),
+                "size4": rec.get("4"),
+                "size5Plus": rec.get("5_and_over", rec.get("5")),
+            })
+        return out
+
+    def parse_gender_and_age(rows: list[dict[str, Any]], sv: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        gender_m: dict[str, dict[str, float]] = {}
+        age_m: dict[str, dict[str, dict[str, float]]] = {}
+        age_y: dict[str, dict[str, float]] = {}
+        age_order = [
+            ("15-24", "15–24"),
+            ("25-34", "25–34"),
+            ("35-44", "35–44"),
+            ("45-54", "45–54"),
+            ("55-59", "55–59"),
+            ("60_and_over", "60+"),
+        ]
+        age_label = dict(age_order)
+
+        for r in rows:
+            if r.get("sv") != sv:
+                continue
+            freq = r.get("freq")
+            p = str(r.get("period", "")).strip()
+            v = safe_float(r.get("figure"))
+            if v is None:
+                continue
+            age = str(r.get("AGE", "")).strip()
+            sex = str(r.get("SEX", "")).strip()
+            if freq == "M3M" and len(p) == 6 and p.isdigit() and int(p[:4]) >= MIN_YEAR:
+                ym = f"{p[:4]}-{p[4:6]}"
+                if age == "" and sex in ("", "M", "F"):
+                    gender_m.setdefault(ym, {})[sex or "T"] = round(v)
+                elif age in age_label and sex in ("", "M", "F"):
+                    age_m.setdefault(ym, {}).setdefault(age, {})[sex or "T"] = round(v)
+            elif freq == "Y" and len(p) == 4 and p.isdigit() and int(p) >= MIN_YEAR:
+                if age in age_label and sex == "":
+                    age_y.setdefault(age_label[age], {})[p] = round(v)
+
+        g_rows = []
+        for ym in sorted(gender_m.keys()):
+            rec = gender_m[ym]
+            if "T" in rec and "M" in rec and "F" in rec and rec["M"] > 0:
+                gap = round(((rec["M"] - rec["F"]) / rec["M"]) * 100.0, 1)
+                g_rows.append({
+                    "date": ym,
+                    "total": rec["T"],
+                    "male": rec["M"],
+                    "female": rec["F"],
+                    "gapPct": gap,
+                })
+
+        valid_age_months = sorted(
+            ym for ym, amap in age_m.items() if len(amap) >= 5
+        )
+        latest_age_p = valid_age_months[-1] if valid_age_months else ""
+        groups = []
+        if latest_age_p:
+            amap = age_m[latest_age_p]
+            for raw_k, lbl in age_order:
+                rec = amap.get(raw_k, {})
+                if "T" in rec and "M" in rec and "F" in rec:
+                    groups.append({
+                        "ageGroup": lbl,
+                        "total": rec["T"],
+                        "male": rec["M"],
+                        "female": rec["F"],
+                    })
+        trend_years = sorted({yr for m in age_y.values() for yr in m.keys()})
+        return g_rows, {
+            "latestPeriod": latest_age_p,
+            "groups": groups,
+            "trendYears": trend_years,
+            "byAgeYear": age_y,
+        }
+
+    def parse_occ(rows: list[dict[str, Any]], sv: str) -> dict[str, Any]:
+        occ_m: dict[str, dict[str, dict[str, float]]] = {}
+        occ_y: dict[str, dict[str, float]] = {}
+        desc_map: dict[str, str] = {}
+        for r in rows:
+            if r.get("sv") != sv:
+                continue
+            code = str(r.get("MOCC", "")).strip()
+            if not code or code == "9":  # skip Total ("") and tiny "Other occupations"
+                continue
+            desc = str(r.get("MOCCDesc") or code).strip()
+            desc_map[code] = desc
+            v = safe_float(r.get("figure"))
+            if v is None:
+                continue
+            sex = str(r.get("SEX", "")).strip()
+            freq = r.get("freq")
+            p = str(r.get("period", "")).strip()
+            if freq == "M3M" and len(p) == 6 and p.isdigit() and int(p[:4]) >= 2016:
+                ym = f"{p[:4]}-{p[4:6]}"
+                if sex in ("", "M", "F"):
+                    occ_m.setdefault(ym, {}).setdefault(code, {})[sex or "T"] = round(v)
+            elif freq == "Y" and len(p) == 4 and p.isdigit() and int(p) >= 2016 and sex == "":
+                occ_y.setdefault(desc, {})[p] = round(v)
+
+        valid_months = sorted(ym for ym, omap in occ_m.items() if len(omap) >= 6)
+        latest_p = valid_months[-1] if valid_months else ""
+        prev_yr_p = f"{int(latest_p[:4]) - 1}{latest_p[4:]}" if latest_p else ""
+        occs = []
+        if latest_p:
+            for code, rec in occ_m[latest_p].items():
+                if "T" not in rec:
+                    continue
+                prev_t = occ_m.get(prev_yr_p, {}).get(code, {}).get("T")
+                yoy = round(((rec["T"] - prev_t) / prev_t) * 100.0, 1) if prev_t and prev_t > 0 else None
+                occs.append({
+                    "code": code,
+                    "name": desc_map.get(code, code),
+                    "total": rec["T"],
+                    "male": rec.get("M"),
+                    "female": rec.get("F"),
+                    "yoyPct": yoy,
+                })
+        occs.sort(key=lambda x: x["total"], reverse=True)
+        trend_years = sorted({yr for m in occ_y.values() for yr in m.keys()})
+        return {
+            "latestPeriod": latest_p,
+            "occupations": occs,
+            "trendYears": trend_years,
+            "byOccYear": occ_y,
+        }
+
+    def parse_ind_mmee(rows: list[dict[str, Any]], sv: str) -> dict[str, Any]:
+        # Keep clean non-overlapping leaf industries from 210-06316/A
+        keep_codes = {"1", "2", "3", "4.1", "4.2", "5", "6.1", "6.2", "7"}
+        short_map = {
+            "1": "Manufacturing",
+            "2": "Construction",
+            "3": "Import/Export & Wholesale",
+            "4.1": "Retail",
+            "4.2": "Accommodation & Food Services",
+            "5": "Transport, Storage & Info/Comms",
+            "6.1": "Financing & Insurance",
+            "6.2": "Real Estate & Prof. Services",
+            "7": "Public Admin, Social & Personal",
+        }
+        ind_m: dict[str, dict[str, dict[str, float]]] = {}
+        for r in rows:
+            if r.get("sv") != sv or r.get("freq") != "M3M":
+                continue
+            code = str(r.get("MIND", "")).strip()
+            if code not in keep_codes:
+                continue
+            p = str(r.get("period", "")).strip()
+            if len(p) != 6 or not p.isdigit() or int(p[:4]) < MIN_YEAR:
+                continue
+            v = safe_float(r.get("figure"))
+            if v is None:
+                continue
+            sex = str(r.get("SEX", "")).strip()
+            if sex in ("", "M", "F"):
+                ind_m.setdefault(f"{p[:4]}-{p[4:6]}", {}).setdefault(code, {})[sex or "T"] = round(v)
+
+        valid_months = sorted(ym for ym, imap in ind_m.items() if len(imap) >= 7)
+        latest_p = valid_months[-1] if valid_months else ""
+        prev_yr_p = f"{int(latest_p[:4]) - 1}{latest_p[4:]}" if latest_p else ""
+        items = []
+        if latest_p:
+            for code, rec in ind_m[latest_p].items():
+                if "T" not in rec:
+                    continue
+                prev_t = ind_m.get(prev_yr_p, {}).get(code, {}).get("T")
+                yoy = round(((rec["T"] - prev_t) / prev_t) * 100.0, 1) if prev_t and prev_t > 0 else None
+                items.append({
+                    "code": code,
+                    "name": short_map.get(code, code),
+                    "total": rec["T"],
+                    "male": rec.get("M"),
+                    "female": rec.get("F"),
+                    "yoyPct": yoy,
+                })
+        items.sort(key=lambda x: x["total"], reverse=True)
+        return {"latestPeriod": latest_p, "items": items}
+
+    # Build AEHS P25 / Median / P75 spread across 16 major HK industries (Table 220-23015)
+    aehs_industries = [
+        ("ind_AEHS_12", "Financing & Insurance"),
+        ("ind_AEHS_18", "Education & Public Admin (ex-Gov)"),
+        ("ind_AEHS_2", "Electricity, Gas & Waste"),
+        ("ind_AEHS_11", "Information & Communications"),
+        ("ind_AEHS_15", "Professional, Scientific & Tech"),
+        ("ind_AEHS_3", "Construction"),
+        ("ind_AEHS_13", "Real Estate Activities"),
+        ("ind_AEHS_4", "Import & Export Trade"),
+        ("ind_AEHS_8", "Transport, Storage & Courier"),
+        ("ind_AEHS_19", "Health & Beauty Services"),
+        ("ind_AEHS_1", "Manufacturing"),
+        ("ind_AEHS_Ver2_10", "Accommodation (Hotels)"),
+        ("ind_AEHS_5", "Wholesale"),
+        ("ind_AEHS_17", "Travel Agencies & Reservations"),
+        ("ind_AEHS_6", "Retail Trade"),
+        ("ind_AEHS_Ver2_9", "Food & Beverage Services"),
+    ]
+    rows_23015 = csd_data.get("220-23015", [])
+    spread_items = []
+    latest_aehs_yr = ""
+    for code, name in aehs_industries:
+        p25_pts = dict(_extract_aehs_pct(rows_23015, code, "25<sup>th</sup>"))
+        p50_pts = dict(_extract_aehs_pct(rows_23015, code, "50<sup>th</sup>"))
+        p75_pts = dict(_extract_aehs_pct(rows_23015, code, "75<sup>th</sup>"))
+        common_yrs = sorted(set(p25_pts.keys()) & set(p50_pts.keys()) & set(p75_pts.keys()))
+        if not common_yrs:
+            continue
+        yr = common_yrs[-1]
+        latest_aehs_yr = max(latest_aehs_yr, yr)
+        prev_yr = str(int(yr) - 1)
+        prev_med = p50_pts.get(prev_yr)
+        yoy = round(((p50_pts[yr] - prev_med) / prev_med) * 100.0, 1) if prev_med and prev_med > 0 else None
+        spread_items.append({
+            "code": code,
+            "name": name,
+            "latestYear": yr,
+            "p25": p25_pts[yr],
+            "median": p50_pts[yr],
+            "p75": p75_pts[yr],
+            "yoyPct": yoy,
+        })
+    spread_items.sort(key=lambda x: x["median"], reverse=True)
+
+    hh_excl = parse_hh(csd_data.get("130-06606A", []), "MED_DH_INC_XFDH")
+    hh_incl = parse_hh(csd_data.get("130-06606", []), "MED_DH_INC")
+    g_excl, age_excl = parse_gender_and_age(csd_data.get("210-06314A", []), "MDNMEEEM_XFDH")
+    g_incl, age_incl = parse_gender_and_age(csd_data.get("210-06314", []), "MDNMEEEM")
+    occ_excl = parse_occ(csd_data.get("210-06317A", []), "MDNMEEEM_XFDH")
+    occ_incl = parse_occ(csd_data.get("210-06317", []), "MDNMEEEM")
+    ind_excl = parse_ind_mmee(csd_data.get("210-06316A", []), "MDNMEEEM_XFDH")
+    ind_incl = parse_ind_mmee(csd_data.get("210-06316", []), "MDNMEEEM")
+
+    if not hh_excl and not g_excl and not spread_items:
+        return None
+    return {
+        "householdIncome": {"exclFdh": hh_excl, "inclFdh": hh_incl},
+        "genderTrend": {"exclFdh": g_excl, "inclFdh": g_incl},
+        "ageEarnings": {"exclFdh": age_excl, "inclFdh": age_incl},
+        "occupationEarnings": {"exclFdh": occ_excl, "inclFdh": occ_incl},
+        "industryMmee": {"exclFdh": ind_excl, "inclFdh": ind_incl},
+        "industrySpread": {"latestYear": latest_aehs_yr or "2025", "items": spread_items},
+    }
+
+
 def make_series(
     *,
     sid: str,
@@ -995,6 +1295,11 @@ def main() -> None:
         "650-80004", "625-68001", "625-68004", "215-16010", "110-01001", "110-01001A", "150-11001",
         "115-01011", "115-01016", "115-92001", "210-06101", "210-06201A", "310-34101",
         "645-75023", "645-92111",
+        "220-19021", "220-19022", "220-19023", "220-23015",
+        "130-06606", "130-06606A",
+        "210-06314", "210-06314A",
+        "210-06316", "210-06316A",
+        "210-06317", "210-06317A",
     ]
     hkma_endpoints = [
         "er-ir/hkd-ir-periodaverage",
@@ -2050,6 +2355,309 @@ def main() -> None:
     ))
 
     # =========================================================================
+    # 11B. WAGES, SALARIES & HOUSEHOLD INCOME (CORE SCORED PURCHASING-POWER SERIES)
+    # =========================================================================
+    payroll_real_all = extract_csd_series(csd_data["220-19022"], "Q", "RIPCP", "Index", {"IND": ""}, min_year=MIN_YEAR)
+    payroll_nom_all = extract_csd_series(csd_data["220-19021"], "Q", "NIPCP", "Index", {"IND": ""}, min_year=MIN_YEAR)
+    add(make_series(
+        sid="wages_payroll_real_vs_nominal", industry="wages_income",
+        title="Real vs. Nominal Payroll per Person Engaged",
+        subtitle="CPI-adjusted employee purchasing power (Real) vs. corporate wage bill (Nominal, Q1 1999=100; Excl. FDH)",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="higher_better", weight=1.4,
+        source_name="C&SD Labour Earnings Survey", source_code="Tables 220-19022 (Real) & 220-19021 (Nominal)",
+        origin="C&SD API", raw_points=payroll_real_all, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "Nominal Payroll Cost Index", "color": "#ea580c", "chartType": "line", "dashed": True, "points": payroll_nom_all}],
+    ))
+
+    hh_inc_xfdh = extract_csd_series(csd_data["130-06606A"], "Q", "MED_DH_INC_XFDH", "HK$", {"HHSIZE": ""}, min_year=MIN_YEAR)
+    hh_inc_all = extract_csd_series(csd_data["130-06606"], "Q", "MED_DH_INC", "HK$", {"HHSIZE": ""}, min_year=MIN_YEAR)
+    add(make_series(
+        sid="wages_median_hh_income", industry="wages_income",
+        title="Median Monthly Household Income (Excl. vs. Incl. FDH)",
+        subtitle="Quarterly Hong Kong domestic household purchasing power supporting local retail & F&B spending (HK$)",
+        unit="HK$", frequency="quarterly", chart_type="area", is_rate=False,
+        polarity="higher_better", weight=1.3,
+        source_name="C&SD General Household Survey", source_code="Tables 130-06606A & 130-06606",
+        origin="C&SD API", raw_points=hh_inc_xfdh, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "Incl. FDH (HK$)", "color": "#0284c7", "chartType": "line", "dashed": True, "points": hh_inc_all}],
+    ))
+
+    mmee_xfdh = extract_csd_series(csd_data["210-06314A"], "M3M", "MDNMEEEM_XFDH", "HK$", {"AGE": "", "SEX": ""}, min_year=MIN_YEAR)
+    mmee_all = extract_csd_series(csd_data["210-06314"], "M3M", "MDNMEEEM", "HK$", {"AGE": "", "SEX": ""}, min_year=MIN_YEAR)
+    add(make_series(
+        sid="wages_median_earnings", industry="wages_income",
+        title="Median Monthly Employment Earnings (Excl. vs. Incl. FDH)",
+        subtitle="3-month moving average employee monthly earnings across all HK workers (HK$)",
+        unit="HK$", frequency="monthly", chart_type="area", is_rate=False,
+        polarity="higher_better", weight=1.2,
+        source_name="C&SD General Household Survey", source_code="Tables 210-06314A & 210-06314",
+        origin="C&SD API", raw_points=mmee_xfdh, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "Incl. FDH (HK$)", "color": "#7c3aed", "chartType": "line", "dashed": True, "points": mmee_all}],
+    ))
+
+    # =========================================================================
+    # 11C. PER-INDUSTRY PAYROLL COST INDEX (220-19023) & EMPLOYEE WAGE HK$ (220-23015)
+    # Kept neutral (weight 0.0) so industry scores reflect demand while surfacing exact wage-cost pressure
+    # =========================================================================
+    def _payroll_div(code: str) -> list[tuple[str, float]]:
+        return extract_csd_series(csd_data["220-19023"], "Q", "NIPCP", "Index", {"IND": code}, min_year=MIN_YEAR)
+
+    def _aehs_triple(code: str) -> tuple[list[tuple[str, float]], list[tuple[str, float]], list[tuple[str, float]]]:
+        r = csd_data["220-23015"]
+        return (
+            _extract_aehs_pct(r, code, "50<sup>th</sup>"),
+            _extract_aehs_pct(r, code, "75<sup>th</sup>"),
+            _extract_aehs_pct(r, code, "25<sup>th</sup>"),
+        )
+
+    pay_all_div = _payroll_div("")
+
+    # 1. Finance
+    pay_fin64 = _payroll_div("ind_WAGE_payroll_64")
+    pay_fin66 = _payroll_div("ind_WAGE_payroll_66")
+    add(make_series(
+        sid="finance_payroll_cost", industry="finance",
+        title="Finance Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged in banking/intermediation & auxiliary finance (business labour cost)",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (HSIC 64 & 66)",
+        origin="C&SD API", raw_points=pay_fin64, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Auxiliary Finance & Brokerage", "color": "#f59e0b", "chartType": "line", "points": pay_fin66},
+            {"name": "HK All-Industry Avg", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": pay_all_div},
+        ],
+    ))
+    fin_w50, fin_w75, fin_w25 = _aehs_triple("ind_AEHS_12")
+    add(make_series(
+        sid="finance_employee_wage", industry="finance",
+        title="Finance & Insurance Employee Monthly Wage (HK$)",
+        subtitle="Annual Median, 75th & 25th percentile monthly employee salary (C&SD AEHS, Excl. FDH)",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (Financing & Insurance)",
+        origin="C&SD API", raw_points=fin_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "75th Percentile (Senior/Upper)", "color": "#10b981", "chartType": "line", "points": fin_w75},
+            {"name": "25th Percentile (Entry/Lower)", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": fin_w25},
+        ],
+    ))
+
+    # 2. Insurance
+    pay_ins65 = _payroll_div("ind_WAGE_payroll_65")
+    add(make_series(
+        sid="insurance_payroll_cost", industry="insurance",
+        title="Insurance Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged in HK insurance carriers vs. all-industry average (labour cost)",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (HSIC 65)",
+        origin="C&SD API", raw_points=pay_ins65, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "HK All-Industry Avg", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": pay_all_div}],
+    ))
+    add(make_series(
+        sid="insurance_employee_wage", industry="insurance",
+        title="Insurance & Finance Employee Monthly Wage (HK$)",
+        subtitle="Annual Median, 75th & 25th percentile monthly salary in Financing & Insurance (C&SD AEHS)",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (Financing & Insurance)",
+        origin="C&SD API", raw_points=fin_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "75th Percentile (Upper)", "color": "#10b981", "chartType": "line", "points": fin_w75},
+            {"name": "25th Percentile (Lower)", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": fin_w25},
+        ],
+    ))
+
+    # 3. Trade & Logistics
+    pay_trd45 = _payroll_div("ind_WAGE_payroll_45")
+    pay_air51 = _payroll_div("ind_WAGE_payroll_51")
+    pay_wh52 = _payroll_div("ind_WAGE_payroll_52")
+    add(make_series(
+        sid="trade_payroll_cost", industry="trade_logistics",
+        title="Trade & Logistics Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged across Import/Export, Air Transport & Warehousing",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (HSIC 45, 51, 52)",
+        origin="C&SD API", raw_points=pay_trd45, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Air Transport", "color": "#e11d48", "chartType": "line", "points": pay_air51},
+            {"name": "Warehousing & Support", "color": "#10b981", "chartType": "line", "points": pay_wh52},
+        ],
+    ))
+    trd_w50, trd_w75, trd_w25 = _aehs_triple("ind_AEHS_4")
+    log_w50, _, _ = _aehs_triple("ind_AEHS_8")
+    add(make_series(
+        sid="trade_employee_wage", industry="trade_logistics",
+        title="Trade & Logistics Employee Monthly Wage (HK$)",
+        subtitle="Annual Median, P75 & P25 salary for Import/Export Trade vs. Transport & Storage Median",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (Import/Export & Transport)",
+        origin="C&SD API", raw_points=trd_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Import/Export P75", "color": "#10b981", "chartType": "line", "points": trd_w75},
+            {"name": "Transport & Storage Median", "color": "#ea580c", "chartType": "line", "points": log_w50},
+            {"name": "Import/Export P25", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": trd_w25},
+        ],
+    ))
+
+    # 4. Tech & AI
+    pay_it62 = _payroll_div("ind_WAGE_payroll_62_63")
+    pay_tel61 = _payroll_div("ind_WAGE_payroll_61")
+    add(make_series(
+        sid="tech_payroll_cost", industry="tech_ai",
+        title="IT & Telecom Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged in IT/information services & telecom (tech talent cost)",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (HSIC 62–63 & 61)",
+        origin="C&SD API", raw_points=pay_it62, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Telecommunications", "color": "#06b6d4", "chartType": "line", "points": pay_tel61},
+            {"name": "HK All-Industry Avg", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": pay_all_div},
+        ],
+    ))
+    tech_w50, tech_w75, tech_w25 = _aehs_triple("ind_AEHS_11")
+    add(make_series(
+        sid="tech_employee_wage", industry="tech_ai",
+        title="IT & Communications Employee Monthly Wage (HK$)",
+        subtitle="Annual Median, 75th & 25th percentile monthly salary in Info & Comms (C&SD AEHS)",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (Information & Comms)",
+        origin="C&SD API", raw_points=tech_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "75th Percentile (Senior)", "color": "#10b981", "chartType": "line", "points": tech_w75},
+            {"name": "25th Percentile (Entry)", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": tech_w25},
+        ],
+    ))
+
+    # 5. Property
+    pay_propL = _payroll_div("ind_WAGE_payroll_L")
+    add(make_series(
+        sid="property_payroll_cost", industry="property",
+        title="Real Estate Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged in real estate activities vs. all-industry average",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (Section L)",
+        origin="C&SD API", raw_points=pay_propL, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "HK All-Industry Avg", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": pay_all_div}],
+    ))
+    prop_w50, prop_w75, prop_w25 = _aehs_triple("ind_AEHS_13")
+    cons_w50, _, _ = _aehs_triple("ind_AEHS_3")
+    add(make_series(
+        sid="property_employee_wage", industry="property",
+        title="Real Estate & Construction Employee Monthly Wage (HK$)",
+        subtitle="Annual Median, P75 & P25 salary in Real Estate vs. Construction Median (C&SD AEHS)",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (Real Estate & Construction)",
+        origin="C&SD API", raw_points=prop_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Real Estate P75", "color": "#10b981", "chartType": "line", "points": prop_w75},
+            {"name": "Construction Median", "color": "#0284c7", "chartType": "line", "points": cons_w50},
+            {"name": "Real Estate P25", "color": "#e11d48", "chartType": "line", "dashed": True, "points": prop_w25},
+        ],
+    ))
+
+    # 6. Retail
+    pay_ret = _payroll_div("ind_WAGE_payroll_G47")
+    add(make_series(
+        sid="retail_payroll_cost", industry="retail",
+        title="Retail Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged in HK retail trade vs. all-industry average (store wage cost)",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (HSIC 47)",
+        origin="C&SD API", raw_points=pay_ret, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "HK All-Industry Avg", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": pay_all_div}],
+    ))
+    ret_w50, ret_w75, ret_w25 = _aehs_triple("ind_AEHS_6")
+    sup_w50, _, _ = _aehs_triple("ind_AEHS_6.1")
+    add(make_series(
+        sid="retail_employee_wage", industry="retail",
+        title="Retail Trade Employee Monthly Wage (HK$)",
+        subtitle="Annual Median, P75 & P25 salary across Retail Trade vs. Supermarkets & Convenience Stores",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (Retail & Supermarkets)",
+        origin="C&SD API", raw_points=ret_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Retail P75", "color": "#10b981", "chartType": "line", "points": ret_w75},
+            {"name": "Supermarkets Median", "color": "#0284c7", "chartType": "line", "points": sup_w50},
+            {"name": "Retail P25", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": ret_w25},
+        ],
+    ))
+
+    # 7. Tourism
+    pay_hot55 = _payroll_div("ind_WAGE_payroll_55")
+    pay_trv79 = _payroll_div("ind_WAGE_payroll_79")
+    add(make_series(
+        sid="tourism_payroll_cost", industry="tourism",
+        title="Hotels & Travel Agencies Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged in accommodation & travel agencies (hospitality wage pressure)",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (HSIC 55 & 79)",
+        origin="C&SD API", raw_points=pay_hot55, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Travel Agencies & Reservations", "color": "#f59e0b", "chartType": "line", "points": pay_trv79},
+            {"name": "HK All-Industry Avg", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": pay_all_div},
+        ],
+    ))
+    hot_w50, hot_w75, hot_w25 = _aehs_triple("ind_AEHS_Ver2_10")
+    trv_w50, _, _ = _aehs_triple("ind_AEHS_17")
+    add(make_series(
+        sid="tourism_employee_wage", industry="tourism",
+        title="Hotels & Travel Employee Monthly Wage (HK$)",
+        subtitle="Annual Median, P75 & P25 salary in Accommodation (Hotels) vs. Travel Agencies Median",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (Accommodation & Travel)",
+        origin="C&SD API", raw_points=hot_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "Hotels P75", "color": "#0284c7", "chartType": "line", "points": hot_w75},
+            {"name": "Travel Agencies Median", "color": "#ea580c", "chartType": "line", "points": trv_w50},
+            {"name": "Hotels P25", "color": "#f59e0b", "chartType": "line", "dashed": True, "points": hot_w25},
+        ],
+    ))
+
+    # 8. Food & Beverage (F&B)
+    pay_fnb56 = _payroll_div("ind_WAGE_payroll_56")
+    add(make_series(
+        sid="fnb_payroll_cost", industry="fnb",
+        title="Food & Beverage Quarterly Payroll Cost Index",
+        subtitle="Nominal payroll per person engaged in HK restaurants & bars vs. all-industry average (labour cost)",
+        unit="Index (1999-Q1=100)", frequency="quarterly", chart_type="line", is_rate=False,
+        polarity="neutral", weight=0.0,
+        source_name="C&SD Labour Earnings Survey", source_code="Table 220-19023 (HSIC 56)",
+        origin="C&SD API", raw_points=pay_fnb56, prev_series_map=prev_series_map,
+        extra_specs=[{"name": "HK All-Industry Avg", "color": "#94a3b8", "chartType": "line", "dashed": True, "points": pay_all_div}],
+    ))
+    fnb_w50, _, _ = _aehs_triple("ind_AEHS_Ver2_9")
+    fnb_cct50, _, _ = _aehs_triple("ind_AEHS_9.1")
+    fnb_cn50, _, _ = _aehs_triple("ind_AEHS_9.2")
+    fnb_ff50, _, _ = _aehs_triple("ind_AEHS_9.4")
+    add(make_series(
+        sid="fnb_employee_wage", industry="fnb",
+        title="F&B Employee Monthly Wage by Dining Format (HK$)",
+        subtitle="Annual Median monthly employee wage across F&B overall, Cha Chaan Teng, Chinese & Fast Food",
+        unit="HK$", frequency="annual", chart_type="bar", is_rate=False,
+        polarity="neutral", weight=0.0, is_structural=True,
+        source_name="C&SD Annual Earnings & Hours Survey", source_code="Table 220-23015 (F&B Formats)",
+        origin="C&SD API", raw_points=fnb_w50, prev_series_map=prev_series_map,
+        extra_specs=[
+            {"name": "HK-Style Tea Cafés (Cha Chaan Teng)", "color": "#0284c7", "chartType": "line", "points": fnb_cct50},
+            {"name": "Chinese Restaurants", "color": "#e11d48", "chartType": "line", "points": fnb_cn50},
+            {"name": "Fast Food Cafés", "color": "#10b981", "chartType": "line", "points": fnb_ff50},
+        ],
+    ))
+
+    # =========================================================================
     # 12. EQUAL-WEIGHTED HKEX SECTOR BASKETS (ALL 8 APPROVED INDUSTRIES)
     # =========================================================================
     batch_quotes = safe_call("hkex_batch_quotes", "HKEX Batch Quotes", fetch_hkex_batch_quotes, all_tickers) or {}
@@ -2129,6 +2737,7 @@ def main() -> None:
         else prev_payload.get("tourismPorts")
     )
     vital_stats = build_vital_stats(csd_data["115-01011"], csd_data["115-92001"]) or prev_payload.get("vitalStats")
+    wage_analytics = build_wage_analytics(csd_data) or prev_payload.get("wageAnalytics")
 
     # Compute sector scorecards
     scorecards = [
@@ -2235,6 +2844,8 @@ def main() -> None:
         dashboard_payload["fnbEstablishments"] = fnb_establishments
     if vital_stats:
         dashboard_payload["vitalStats"] = vital_stats
+    if wage_analytics:
+        dashboard_payload["wageAnalytics"] = wage_analytics
 
     status_payload = {
         "generatedAt": generated_at,

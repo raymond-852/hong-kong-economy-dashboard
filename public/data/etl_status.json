@@ -1,30 +1,150 @@
 {
-  "generatedAt": "2026-12-23T16:32:49Z",
+  "generatedAt": "2026-12-28T09:28:46Z",
   "etlMode": "local",
-  "totalSeries": 69,
+  "totalSeries": 88,
   "newDataUpdates": [
     {
-      "id": "finance_monetary_base",
-      "title": "HK Monetary Base & Interbank Liquidity",
-      "previousDate": "2026-11",
-      "latestDate": "2026-12"
+      "id": "trade_merch_exports",
+      "title": "Total Merchandise Exports vs. Imports",
+      "previousDate": "2026-10",
+      "latestDate": "2026-11"
     },
     {
-      "id": "finance_hkex_mktcap",
-      "title": "HKEX Total Stock Market Capitalization",
-      "previousDate": "2026-11",
+      "id": "tech_ai_hw_exports",
+      "title": "AI Hardware & Semiconductor Exports (SITC 75+77)",
+      "previousDate": "2026-10",
+      "latestDate": "2026-11"
+    },
+    {
+      "id": "tech_ai_export_share",
+      "title": "AI Hardware & Electronics Share of Total Exports",
+      "previousDate": "2026-10",
+      "latestDate": "2026-11"
+    },
+    {
+      "id": "wages_payroll_real_vs_nominal",
+      "title": "Real vs. Nominal Payroll per Person Engaged",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "wages_median_hh_income",
+      "title": "Median Monthly Household Income (Excl. vs. Incl. FDH)",
+      "previousDate": null,
       "latestDate": "2026-Q3"
+    },
+    {
+      "id": "wages_median_earnings",
+      "title": "Median Monthly Employment Earnings (Excl. vs. Incl. FDH)",
+      "previousDate": null,
+      "latestDate": "2026-10"
+    },
+    {
+      "id": "finance_payroll_cost",
+      "title": "Finance Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "finance_employee_wage",
+      "title": "Finance & Insurance Employee Monthly Wage (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
+    },
+    {
+      "id": "insurance_payroll_cost",
+      "title": "Insurance Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "insurance_employee_wage",
+      "title": "Insurance & Finance Employee Monthly Wage (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
+    },
+    {
+      "id": "trade_payroll_cost",
+      "title": "Trade & Logistics Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "trade_employee_wage",
+      "title": "Trade & Logistics Employee Monthly Wage (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
+    },
+    {
+      "id": "tech_payroll_cost",
+      "title": "IT & Telecom Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "tech_employee_wage",
+      "title": "IT & Communications Employee Monthly Wage (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
+    },
+    {
+      "id": "property_payroll_cost",
+      "title": "Real Estate Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "property_employee_wage",
+      "title": "Real Estate & Construction Employee Monthly Wage (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
+    },
+    {
+      "id": "retail_payroll_cost",
+      "title": "Retail Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "retail_employee_wage",
+      "title": "Retail Trade Employee Monthly Wage (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
+    },
+    {
+      "id": "tourism_payroll_cost",
+      "title": "Hotels & Travel Agencies Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "tourism_employee_wage",
+      "title": "Hotels & Travel Employee Monthly Wage (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
+    },
+    {
+      "id": "fnb_payroll_cost",
+      "title": "Food & Beverage Quarterly Payroll Cost Index",
+      "previousDate": null,
+      "latestDate": "2026-Q2"
+    },
+    {
+      "id": "fnb_employee_wage",
+      "title": "F&B Employee Monthly Wage by Dining Format (HK$)",
+      "previousDate": null,
+      "latestDate": "2025"
     }
   ],
   "failedCloudFetches": [
     {
-      "id": "bis_hh_debt",
-      "title": "BIS Household Debt-to-GDP",
+      "id": "bis_dsr",
+      "title": "BIS Private Non-Financial DSR",
       "error": "HTTP Error 503: Service Unavailable"
     },
     {
-      "id": "bis_dsr",
-      "title": "BIS Private Non-Financial DSR",
+      "id": "bis_hh_debt",
+      "title": "BIS Household Debt-to-GDP",
       "error": "HTTP Error 503: Service Unavailable"
     }
   ],

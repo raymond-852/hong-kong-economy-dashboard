@@ -51,6 +51,25 @@ const PRIMARY_LABEL_MAP: Record<string, string> = {
   property_establishments: 'Total Real Estate',
   retail_establishments: 'Total Retail Establishments',
   tourism_establishments: 'Total Tourism & Hospitality',
+  wages_payroll_real_vs_nominal: 'Real Payroll Index (CPI-Adjusted)',
+  wages_median_hh_income: 'Excl. FDH (HK$)',
+  wages_median_earnings: 'Excl. FDH (HK$)',
+  finance_payroll_cost: 'Banking / Fin. Intermediation',
+  finance_employee_wage: 'Median Monthly Wage (HK$)',
+  insurance_payroll_cost: 'Insurance Payroll Index',
+  insurance_employee_wage: 'Median Monthly Wage (HK$)',
+  trade_payroll_cost: 'Import & Export Trade',
+  trade_employee_wage: 'Import/Export Median (HK$)',
+  tech_payroll_cost: 'IT & Info Services',
+  tech_employee_wage: 'Median Monthly Wage (HK$)',
+  property_payroll_cost: 'Real Estate Payroll Index',
+  property_employee_wage: 'Real Estate Median (HK$)',
+  retail_payroll_cost: 'Retail Trade Payroll Index',
+  retail_employee_wage: 'Retail Median (HK$)',
+  tourism_payroll_cost: 'Accommodation / Hotels',
+  tourism_employee_wage: 'Hotels Median (HK$)',
+  fnb_payroll_cost: 'F&B Services Payroll Index',
+  fnb_employee_wage: 'All F&B Median (HK$)',
 };
 
 function buildSeriesOption(params: {
@@ -694,16 +713,20 @@ export function SeriesChartCard({
         >
           YoY {formatDelta(series.latestYoy, series.isRate)}
         </span>
-        <span className="text-slate-300">·</span>
-        <span
-          className={`${getDeltaColorClass(series.latestPop, series.polarity)} ${
-            activeView === 'pop'
-              ? 'rounded-md bg-white px-1.5 py-0.5 shadow-2xs ring-1 ring-slate-200/90'
-              : ''
-          }`}
-        >
-          {popShort} {formatDelta(series.latestPop, series.isRate)}
-        </span>
+        {series.frequency !== 'annual' && (
+          <>
+            <span className="text-slate-300">·</span>
+            <span
+              className={`${getDeltaColorClass(series.latestPop, series.polarity)} ${
+                activeView === 'pop'
+                  ? 'rounded-md bg-white px-1.5 py-0.5 shadow-2xs ring-1 ring-slate-200/90'
+                  : ''
+              }`}
+            >
+              {popShort} {formatDelta(series.latestPop, series.isRate)}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

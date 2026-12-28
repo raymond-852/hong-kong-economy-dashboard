@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, Database, Flag, History, LayoutGrid } from 'lucide-react';
 import type {
   DashboardPayload,
+  FdhFilterMode,
   IndicatorDetail,
   NumberedPolicyEvent,
   PolicyEventsPayload,
@@ -18,6 +19,10 @@ import {
   TOURISM_PORTS_DETAIL,
   VITAL_BIRTHS_DETAIL,
   VITAL_MARRIAGES_DETAIL,
+  WAGE_GENDER_AGE_DETAIL,
+  WAGE_HOUSEHOLD_DETAIL,
+  WAGE_INDUSTRY_COMPARE_DETAIL,
+  WAGE_OCCUPATION_DETAIL,
   WORKFORCE_EXCL_FDH_DETAIL,
 } from './data/indicatorDetails';
 import { formatEventDateLabel, getEventsForIndustry } from './utils/events';
@@ -36,6 +41,10 @@ import { SeriesChartCard } from './components/SeriesChartCard';
 import { TourismPortsCard } from './components/TourismPortsCard';
 import { UpdateLogView } from './components/UpdateLogView';
 import { VitalStatsCards } from './components/VitalStatsCards';
+import { WageGenderAgeCard } from './components/WageGenderAgeCard';
+import { WageHouseholdCard } from './components/WageHouseholdCard';
+import { WageIndustryCompareCard } from './components/WageIndustryCompareCard';
+import { WageOccupationCard } from './components/WageOccupationCard';
 import { WorkforceExclFdhCard } from './components/WorkforceExclFdhCard';
 
 const TIMEFRAMES: Timeframe[] = ['1Y', '3Y', '5Y', 'ALL'];
@@ -49,6 +58,7 @@ export default function App() {
   const [timeframe, setTimeframe] = useState<Timeframe>('5Y');
   const [viewMode, setViewMode] = useState<ViewMode>('value');
   const [showEvents, setShowEvents] = useState<boolean>(true);
+  const [wageFdhMode, setWageFdhMode] = useState<FdhFilterMode>('excl');
 
   const [pipelineOpen, setPipelineOpen] = useState<boolean>(false);
   const [activeDetail, setActiveDetail] = useState<IndicatorDetail | null>(null);
@@ -285,7 +295,7 @@ export default function App() {
                     Hong Kong Economy &amp; Industry Prospects
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                    Tracking {data.meta.totalSeries} official &amp; market indicators across Macro, Global Economy Impact, Banking &amp; Markets, Insurance, Trade &amp; Logistics, IT/AI Hardware, Property, Retail, Tourism, Food &amp; Beverage, Personal Debt, and Population — powered directly by C&amp;SD, HKMA, RVD, ImmD, BIS, US Treasury, IMF, and HKEX feeds.
+                    Tracking {data.meta.totalSeries} official &amp; market indicators across Macro, Global Economy Impact, Banking &amp; Markets, Insurance, Trade &amp; Logistics, IT/AI Hardware, Property, Retail, Tourism, Food &amp; Beverage, Personal Debt, Population, and Wages &amp; Income — powered directly by C&amp;SD, HKMA, RVD, ImmD, BIS, US Treasury, IMF, and HKEX feeds.
                   </p>
                 </div>
 
@@ -428,6 +438,35 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+                  {/* Global FDH Filter on Wages & Income Tab */}
+                  {activeIndustry.id === 'wages_income' && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                        FDH Filter
+                      </span>
+                      <div className="inline-flex rounded-xl bg-emerald-50 p-1 text-xs font-semibold ring-1 ring-inset ring-emerald-200/80">
+                        {(
+                          [
+                            { id: 'excl', label: 'Excl. FDH' },
+                            { id: 'incl', label: 'Incl. FDH' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setWageFdhMode(opt.id)}
+                            className={`rounded-lg px-2.5 py-1 transition ${
+                              wageFdhMode === opt.id
+                                ? 'bg-emerald-600 text-white shadow-2xs'
+                                : 'text-emerald-800 hover:bg-emerald-100/70'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Events Toggle Button */}
@@ -533,6 +572,35 @@ export default function App() {
                   onOpenMarriagesDetail={() => setActiveDetail(VITAL_MARRIAGES_DETAIL)}
                   onOpenEvent={(ev) => setActiveEvent(ev)}
                 />
+              )}
+
+              {activeIndustry.id === 'wages_income' && data.wageAnalytics && (
+                <>
+                  <WageHouseholdCard
+                    data={data.wageAnalytics.householdIncome}
+                    fdhMode={wageFdhMode}
+                    timeframe={timeframe}
+                    onOpenDetail={() => setActiveDetail(WAGE_HOUSEHOLD_DETAIL)}
+                  />
+                  <WageGenderAgeCard
+                    genderTrend={data.wageAnalytics.genderTrend}
+                    ageEarnings={data.wageAnalytics.ageEarnings}
+                    fdhMode={wageFdhMode}
+                    timeframe={timeframe}
+                    onOpenDetail={() => setActiveDetail(WAGE_GENDER_AGE_DETAIL)}
+                  />
+                  <WageOccupationCard
+                    data={data.wageAnalytics.occupationEarnings}
+                    fdhMode={wageFdhMode}
+                    onOpenDetail={() => setActiveDetail(WAGE_OCCUPATION_DETAIL)}
+                  />
+                  <WageIndustryCompareCard
+                    industrySpread={data.wageAnalytics.industrySpread}
+                    industryMmee={data.wageAnalytics.industryMmee}
+                    fdhMode={wageFdhMode}
+                    onOpenDetail={() => setActiveDetail(WAGE_INDUSTRY_COMPARE_DETAIL)}
+                  />
+                </>
               )}
 
               {activeSeries.map((s) => (

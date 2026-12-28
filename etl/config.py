@@ -105,6 +105,14 @@ INDUSTRIES = [
         "accent": "#0f766e",
         "description": "5-year age/sex population pyramid, vital births/deaths & marriages/divorces, fertility rate, unemployment, and labour force.",
     },
+    {
+        "id": "wages_income",
+        "name": "Wages, Salaries & Household Income",
+        "shortName": "Wages & Income",
+        "icon": "Banknote",
+        "accent": "#16a34a",
+        "description": "Hong Kong business payroll cost pressure vs. employee salaries and household purchasing power across gender, age, job position, and industry.",
+    },
 ]
 
 # HKEX Corporate Bellwether Baskets (rebased to 2019=100; newer IPOs chain-linked on listing)

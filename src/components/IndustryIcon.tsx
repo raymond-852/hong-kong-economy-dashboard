@@ -1,5 +1,6 @@
 import {
   Activity,
+  Banknote,
   Building2,
   Compass,
   Cpu,
@@ -45,6 +46,8 @@ export function IndustryIcon({ name, className = 'h-4 w-4' }: IndustryIconProps)
       return <CreditCard className={className} />;
     case 'Users':
       return <Users className={className} />;
+    case 'Banknote':
+      return <Banknote className={className} />;
     default:
       return <Activity className={className} />;
   }

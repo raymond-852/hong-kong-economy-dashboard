@@ -48,7 +48,7 @@
       "category": "Demographic Policy",
       "color": "#0f766e",
       "date": "2022-12",
-      "industries": ["population_labor", "property", "insurance", "finance"],
+      "industries": ["population_labor", "wages_income", "property", "insurance", "finance"],
       "summary": "The HKSAR Government launched the Top Talent Pass Scheme and expanded talent admission channels to rebuild Hong Kong's skilled labour force following post-2020 emigration.",
       "businessImpact": "Reversed population decline, lifted private residential rental demand to multi-year highs, and expanded the professional salesforce in wealth management and insurance."
     },
@@ -121,7 +121,7 @@
       "color": "#7c3aed",
       "startDate": "2025-01",
       "endDate": "2026-10",
-      "industries": ["macro", "global", "trade_logistics", "tech_ai"],
+      "industries": ["macro", "global", "trade_logistics", "tech_ai", "wages_income"],
       "summary": "Explosive global AI infrastructure buildout propelled Hong Kong's re-exports of semiconductors, servers, and automatic data processing equipment (SITC 75 + 77) above 50% of total merchandise exports.",
       "businessImpact": "Anchored Hong Kong's 2025–2026 real GDP acceleration, lifted HKIA air-cargo tonnage and IT services receipts, and fueled strong investor demand for Hong Kong AI & data-center equities."
     },

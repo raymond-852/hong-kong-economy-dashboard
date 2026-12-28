@@ -205,6 +205,92 @@ export const WORKFORCE_EXCL_FDH_DETAIL: IndicatorDetail = {
   ],
 };
 
+export const WAGE_HOUSEHOLD_DETAIL: IndicatorDetail = {
+  id: 'wage_household_income',
+  title: 'Household Wealth & Spending Capacity: Median Monthly Household Income',
+  subtitle: 'Quarterly median monthly domestic household income (HK$) by household size (Excl. or Incl. FDH)',
+  whatItMeasures:
+    'Tracks Hong Kong domestic households’ median monthly income across 1-person, 2-person, 3-person, 4-person, and 5+ person households, with a switch to exclude or include Foreign Domestic Helpers (FDHs).',
+  calculationMethod:
+    'Compiled quarterly by C&SD’s General Household Survey (Table 130-06606A excluding FDH; Table 130-06606 including FDH).',
+  businessImplication:
+    'Direct household purchasing-power barometer for Hong Kong’s retail, F&B, residential rent/mortgage affordability, and wealth/insurance savings capacity.',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 130-06606A & 130-06606',
+  frequency: 'Quarterly',
+  origin: 'C&SD API',
+  scoringRole: 'Core HK population wealth & consumer spending context',
+  sourceLinks: [
+    ...csdTableLinks('130-06606A', 'Household Income Excl. FDH'),
+    ...csdTableLinks('130-06606', 'Household Income Incl. FDH'),
+  ],
+};
+
+export const WAGE_GENDER_AGE_DETAIL: IndicatorDetail = {
+  id: 'wage_gender_age',
+  title: 'Monthly Employment Earnings by Gender & Age Group',
+  subtitle: '3-month moving average median monthly earnings (HK$) across Male, Female & 6 career age cohorts',
+  whatItMeasures:
+    'Compares median monthly employment earnings by sex (Male vs. Female + Gender Pay Gap %) and across six age brackets (15–24 through 60+), with a live Excl. FDH / Incl. FDH toggle.',
+  calculationMethod:
+    'Compiled from C&SD’s General Household Survey (Table 210-06314A excluding FDH; Table 210-06314 including FDH). Gender Pay Gap (%) = ((Male − Female) / Male) × 100.',
+  formula: 'Gender Pay Gap (%) = ((Male Median − Female Median) / Male Median) × 100',
+  businessImplication:
+    'Because ~350k Foreign Domestic Helpers in Hong Kong are predominantly female at statutory minimum allowable wage, toggling to "Excl. FDH" reveals the true local resident gender pay gap and peak prime-age (35–54) consumer earning power.',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 210-06314A & 210-06314',
+  frequency: 'Monthly (3-Month Moving Average)',
+  origin: 'C&SD API',
+  scoringRole: 'Demographic income distribution & FDH adjustment lens',
+  sourceLinks: [
+    ...csdTableLinks('210-06314A', 'Earnings by Age & Sex Excl. FDH'),
+    ...csdTableLinks('210-06314', 'Earnings by Age & Sex Incl. FDH'),
+  ],
+};
+
+export const WAGE_OCCUPATION_DETAIL: IndicatorDetail = {
+  id: 'wage_occupation',
+  title: 'Monthly Employment Earnings by Job Position / Occupation',
+  subtitle: 'Median monthly earnings (HK$) across all major Hong Kong occupational groups by sex',
+  whatItMeasures:
+    'Ranks Hong Kong’s 8 core occupational tiers—from Managers and Professionals down to Clerical, Services & Sales, Craft, Machine Operators, and Elementary Occupations—with Male/Female splits and annual trends.',
+  calculationMethod:
+    'Compiled from C&SD’s General Household Survey (Table 210-06317A excluding FDH; Table 210-06317 including FDH).',
+  businessImplication:
+    'Quantifies corporate white-collar vs. frontline staffing costs across Hong Kong employers while highlighting how strongly FDHs affect the Elementary Occupations benchmark when included.',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 210-06317A & 210-06317',
+  frequency: 'Monthly (3-Month Moving Average) & Annual',
+  origin: 'C&SD API',
+  scoringRole: 'Job-tier wage structure & staffing cost reference',
+  sourceLinks: [
+    ...csdTableLinks('210-06317A', 'Earnings by Occupation Excl. FDH'),
+    ...csdTableLinks('210-06317', 'Earnings by Occupation Incl. FDH'),
+  ],
+};
+
+export const WAGE_INDUSTRY_COMPARE_DETAIL: IndicatorDetail = {
+  id: 'wage_industry_compare',
+  title: 'Employee Monthly Salaries Across Hong Kong Industries',
+  subtitle: 'P25 / Median / P75 monthly wage spread (AEHS) and Gender-split median earnings by industry',
+  whatItMeasures:
+    'Provides two complementary industry salary views: (1) 25th, 50th (Median), and 75th percentile monthly employee wages across 16 Hong Kong industries from the Annual Earnings & Hours Survey (AEHS, which excludes live-in domestic helpers and civil servants), and (2) timely General Household Survey median earnings by industry & sex with live Excl./Incl. FDH toggle.',
+  calculationMethod:
+    'Combines C&SD Table 220-23015 (AEHS monthly wage percentiles, EMP_NATURE = Total) with Tables 210-06316A / 210-06316 (MMEE by industry and sex).',
+  businessImplication:
+    'Benchmarks cross-sector talent competition and labour-cost dispersion—showing how high-margin sectors (Finance, IT/Comms, Prof. Services) pull away from labour-intensive consumer sectors (Retail, F&B, Hotels).',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 220-23015, 210-06316A & 210-06316',
+  frequency: 'Annual (AEHS) & Monthly (GHS)',
+  origin: 'C&SD API',
+  scoringRole: 'Cross-industry wage dispersion & talent-cost benchmark',
+  sourceLinks: [
+    ...csdTableLinks('220-23015', 'AEHS Monthly Wage by Industry'),
+    ...csdTableLinks('210-06316A', 'MMEE by Industry Excl. FDH'),
+    ...csdTableLinks('210-06316', 'MMEE by Industry Incl. FDH'),
+  ],
+};
+
 const CUSTOM_DETAILS: Record<string, Partial<IndicatorDetail>> = {
   macro_real_gdp: {
     whatItMeasures: 'Quarterly real economic output of Hong Kong in chained volume measures, stripping out price inflation.',
@@ -320,12 +406,29 @@ const CUSTOM_DETAILS: Record<string, Partial<IndicatorDetail>> = {
     calculationMethod: 'Combines Kraken historical monthly closes (2015–2017) with Binance BTC/USDT monthly closes (2017–Latest).',
     businessImplication: 'High-beta barometer of global USD liquidity and risk sentiment, increasingly relevant to Hong Kong’s SFC-licensed virtual-asset exchanges and HKEX spot crypto ETFs.',
   },
+  wages_payroll_real_vs_nominal: {
+    whatItMeasures: 'Quarterly Indices of Payroll per Person Engaged across all surveyed Hong Kong industries: CPI-adjusted Real Payroll (employee purchasing power) vs. Nominal Payroll (corporate wage bill), base Q1 1999 = 100.',
+    calculationMethod: 'Compiled by C&SD’s Labour Earnings Survey (Table 220-19022 Real & Table 220-19021 Nominal), covering basic wages, overtime, bonuses, and allowances (excludes live-in domestic helpers).',
+    businessImplication: 'Captures the dual impact of wages in Hong Kong: positive Real Payroll growth strengthens household retail & dining purchasing power, while rapid Nominal Payroll growth raises operating cost pressure on employers.',
+  },
+  wages_median_hh_income: {
+    whatItMeasures: 'Quarterly territory-wide Median Monthly Domestic Household Income in Hong Kong (HK$), comparing Excluding FDH vs. Including FDH.',
+    calculationMethod: 'Compiled by C&SD’s General Household Survey (Tables 130-06606A & 130-06606).',
+    businessImplication: 'Headline measure of Hong Kong household wealth flow supporting mortgage servicing, retail consumption, travel, and insurance/investment savings.',
+  },
+  wages_median_earnings: {
+    whatItMeasures: 'Monthly (3-month moving average) Median Monthly Employment Earnings of all employed persons in Hong Kong (HK$), comparing Excluding FDH vs. Including FDH.',
+    calculationMethod: 'Compiled by C&SD’s General Household Survey (Tables 210-06314A & 210-06314).',
+    businessImplication: 'Timeliest monthly gauge of individual worker income growth across Hong Kong’s labour market—excluding FDHs strips out ~350k statutory-minimum-wage helpers to show true resident earnings.',
+  },
 };
 
 export function getIndicatorDetail(series: SeriesItem): IndicatorDetail {
   const custom = CUSTOM_DETAILS[series.id] ?? {};
   const isBasket = series.id.endsWith('_hkex_basket');
   const isEstablishments = series.id.endsWith('_establishments');
+  const isPayrollCost = series.id.endsWith('_payroll_cost');
+  const isEmployeeWage = series.id.endsWith('_employee_wage');
   const polarityDesc =
     series.polarity === 'higher_better'
       ? `Higher values / positive YoY momentum contribute positively (weight ${series.weight.toFixed(1)})`
@@ -343,14 +446,22 @@ export function getIndicatorDetail(series: SeriesItem): IndicatorDetail {
         ? `Equal-weighted monthly stock-price index of representative Hong Kong Stock Exchange (HKEX) listed bellwethers in this sector, benchmarked against the broader market (${series.unit}).`
         : isEstablishments
           ? `Annual number of active Hong Kong business establishments in this sector grouped into major HSIC sub-categories from C&SD Table 215-16010.`
-          : `Tracks ${series.title.toLowerCase()} for Hong Kong (${series.unit}), updated from official statistical releases.`),
+          : isPayrollCost
+            ? `Quarterly Nominal Index of Payroll per Person Engaged (Q1 1999 = 100) for this industry division—tracking total employer labour cost per worker including base pay, overtime, and bonuses.`
+            : isEmployeeWage
+              ? `Annual monthly employee salary distribution (Median 50th percentile, plus 75th/25th percentiles or format peers in HK$) for workers employed in this Hong Kong industry.`
+              : `Tracks ${series.title.toLowerCase()} for Hong Kong (${series.unit}), updated from official statistical releases.`),
     calculationMethod:
       custom.calculationMethod ??
       (isBasket
         ? 'Chain-linked equal-weighted monthly return index of active constituent closing prices, rebased so the 2019 calendar-year average equals 100. Newly listed constituents (such as FWD Group 1828.HK in Jul 2025) are dynamically linked from their listing month.'
         : isEstablishments
           ? 'Aggregates 6-digit HSIC industry sub-class active establishment counts (sv = EST) from C&SD Table 215-16010 into meaningful sector sub-categories (bars show sector total; lines show each major sub-category).'
-          : `Reported directly by ${series.sourceName} (${series.sourceCode}) on a ${series.frequency} schedule. YoY and period-over-period deltas are computed strictly from non-missing observations without zero-fill fabrication.`),
+          : isPayrollCost
+            ? 'Reported quarterly by C&SD’s Labour Earnings Survey (Table 220-19023, NIPCP, Q1 1999 = 100), covering commercial employers in Hong Kong (excludes live-in domestic helpers). Note that Q1 figures often show seasonal Lunar New Year bonus spikes.'
+            : isEmployeeWage
+              ? 'Reported annually by C&SD’s Annual Earnings and Hours Survey (Table 220-23015, EMP_NATURE = Total), covering employees in Hong Kong excluding government employees and live-in domestic helpers.'
+              : `Reported directly by ${series.sourceName} (${series.sourceCode}) on a ${series.frequency} schedule. YoY and period-over-period deltas are computed strictly from non-missing observations without zero-fill fabrication.`),
     formula: custom.formula,
     businessImplication:
       custom.businessImplication ??
@@ -358,7 +469,11 @@ export function getIndicatorDetail(series: SeriesItem): IndicatorDetail {
         ? 'Forward-looking market pricing of corporate earnings expectations, valuation multiples, and capital flows across Hong Kong’s listed sector leaders.'
         : isEstablishments
           ? 'Measures net business formation vs. consolidation across sub-sectors—revealing where new firms are expanding or where competitive pressure is pruning active establishments.'
-          : `Provides an official primary read on demand, pricing power, or balance-sheet conditions in Hong Kong’s ${series.industry.replace('_', ' ')} sector.`),
+          : isPayrollCost
+            ? 'Direct measure of corporate payroll-cost inflation in this sector; faster growth than revenue receipts squeezes operating margins, especially in labour-intensive industries.'
+            : isEmployeeWage
+              ? 'Benchmarks actual HK$ monthly compensation paid to employees in this industry—showing entry-level (P25), typical (Median), and senior (P75) staffing cost tiers.'
+              : `Provides an official primary read on demand, pricing power, or balance-sheet conditions in Hong Kong’s ${series.industry.replace('_', ' ')} sector.`),
     keyThreshold: custom.keyThreshold,
     specialNote:
       custom.specialNote ??
