@@ -25,7 +25,7 @@ interface UpdateLogViewProps {
 }
 
 const GITHUB_LOG_ISSUES_URL =
-  'https://github.com/raymond-852/hong-kong-economy-dashboard/issues?q=label%3Adata-update-log';
+  'https://github.com/raymond-852/hong-kong-economy-dashboard/issues';
 
 export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
   const [selectedSector, setSelectedSector] = useState<string>('all');
