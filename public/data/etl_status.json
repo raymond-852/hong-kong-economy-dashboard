@@ -146,11 +146,29 @@
       "id": "bis_hh_debt",
       "title": "BIS Household Debt-to-GDP",
       "error": "HTTP Error 503: Service Unavailable"
+    },
+    {
+      "id": "global_binance_paxg",
+      "title": "Binance PAXG Physical Gold",
+      "error": "HTTP Error 451: "
+    },
+    {
+      "id": "global_binance_btc",
+      "title": "Binance BTC/USD",
+      "error": "HTTP Error 451: "
     }
   ],
-  "staleSeries": [],
-  "needsLocalAttention": false,
+  "staleSeries": [
+    {
+      "id": "global_gold_price",
+      "title": "Gold Spot Price (USD/troy oz)",
+      "latestDate": "2025-06",
+      "freshness": "stale"
+    }
+  ],
+  "needsLocalAttention": true,
   "localAttentionReasons": [
-    "2 upstream endpoint fetch error(s) encountered"
+    "Gold Spot Price (USD/troy oz) is stale (latest: 2025-06)",
+    "4 upstream endpoint fetch error(s) encountered"
   ]
 }
