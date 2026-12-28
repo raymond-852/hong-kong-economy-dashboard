@@ -515,6 +515,7 @@ interface SeriesChartCardProps {
   viewMode: ViewMode;
   events: NumberedPolicyEvent[];
   showEvents: boolean;
+  highlighted?: boolean;
   onOpenDetail: (series: SeriesItem) => void;
   onOpenEvent?: (ev: NumberedPolicyEvent) => void;
 }
@@ -526,6 +527,7 @@ export function SeriesChartCard({
   viewMode,
   events,
   showEvents,
+  highlighted = false,
   onOpenDetail,
   onOpenEvent,
 }: SeriesChartCardProps) {
@@ -741,7 +743,14 @@ export function SeriesChartCard({
 
   return (
     <>
-      <article className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:shadow-md sm:p-5">
+      <article
+        id={`series-card-${series.id}`}
+        className={`flex scroll-mt-32 flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs transition hover:shadow-md sm:p-5 ${
+          highlighted
+            ? 'border-blue-500 ring-2 ring-blue-500/30'
+            : 'border-slate-200/80'
+        }`}
+      >
         <div>
           {/* Card Header */}
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">

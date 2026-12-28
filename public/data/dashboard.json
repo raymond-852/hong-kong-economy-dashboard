@@ -64334,5 +64334,40 @@
         "divorceToMarriagePct": 30.3
       }
     ]
-  }
+  },
+  "updateLog": [
+    {
+      "generatedAt": "2026-12-23T16:32:49Z",
+      "etlMode": "local",
+      "overallStatus": "Expanding",
+      "overallScore": 4.8,
+      "updatesCount": 2,
+      "updates": [
+        {
+          "id": "finance_monetary_base",
+          "title": "HK Monetary Base & Interbank Liquidity",
+          "industry": "finance",
+          "previousDate": "2026-11",
+          "latestDate": "2026-12",
+          "latestValue": 2101.394,
+          "unit": "HK$B",
+          "latestYoy": 3.0,
+          "isRate": false,
+          "origin": "HKMA API"
+        },
+        {
+          "id": "finance_hkex_mktcap",
+          "title": "HKEX Total Stock Market Capitalization",
+          "industry": "finance",
+          "previousDate": "2026-11",
+          "latestDate": "2026-Q3",
+          "latestValue": 45.4804,
+          "unit": "HK$T",
+          "latestYoy": -8.77,
+          "isRate": false,
+          "origin": "C&SD & HKMA API"
+        }
+      ]
+    }
+  ]
 }

@@ -278,12 +278,35 @@ export interface WorkforceExclFdhData {
   rows: WorkforceExclFdhRow[];
 }
 
+export interface UpdateLogItem {
+  id: string;
+  title: string;
+  industry: string;
+  previousDate: string | null;
+  latestDate: string;
+  latestValue: number | null;
+  unit: string;
+  latestYoy: number | null;
+  isRate: boolean;
+  origin: DataOrigin;
+}
+
+export interface UpdateLogEntry {
+  generatedAt: string;
+  etlMode: 'cloud' | 'local';
+  overallStatus: 'Expanding' | 'Stable' | 'Contracting';
+  overallScore: number;
+  updatesCount: number;
+  updates: UpdateLogItem[];
+}
+
 export interface DashboardPayload {
   meta: DashboardMeta;
   industries: IndustryMeta[];
   scorecards: Scorecard[];
   series: SeriesItem[];
   localConnectors: LocalConnector[];
+  updateLog?: UpdateLogEntry[];
   populationPyramid?: PopulationPyramidData;
   populationProjection?: PopulationProjectionData;
   populationFdh?: PopulationFdhData;

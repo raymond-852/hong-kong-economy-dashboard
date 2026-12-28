@@ -2143,6 +2143,7 @@ def main() -> None:
 
     # Diff against previous payload for newDataUpdates
     new_updates = []
+    rich_updates = []
     for s in series:
         prev_d = prev_series_map.get(s["id"], {}).get("latestDate")
         curr_d = s.get("latestDate")
@@ -2153,6 +2154,35 @@ def main() -> None:
                 "previousDate": prev_d,
                 "latestDate": curr_d,
             })
+            rich_updates.append({
+                "id": s["id"],
+                "title": s["title"],
+                "industry": s["industry"],
+                "previousDate": prev_d,
+                "latestDate": curr_d,
+                "latestValue": s.get("latestValue"),
+                "unit": s.get("unit", ""),
+                "latestYoy": s.get("latestYoy"),
+                "isRate": bool(s.get("isRate", False)),
+                "origin": s.get("origin", ""),
+            })
+
+    generated_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    # Maintain persistent rolling history of the last 50 refreshes with new data
+    prev_update_log: list[dict[str, Any]] = list(prev_payload.get("updateLog") or [])
+    if rich_updates:
+        new_log_entry = {
+            "generatedAt": generated_at,
+            "etlMode": args.mode,
+            "overallStatus": overall_status,
+            "overallScore": overall_score,
+            "updatesCount": len(rich_updates),
+            "updates": rich_updates,
+        }
+        update_log = [new_log_entry, *prev_update_log][:50]
+    else:
+        update_log = prev_update_log[:50]
 
     stale_series = [
         {"id": s["id"], "title": s["title"], "latestDate": s["latestDate"], "freshness": s["freshness"]}
@@ -2166,7 +2196,6 @@ def main() -> None:
     if failed_fetches:
         attention_reasons.append(f"{len(failed_fetches)} upstream endpoint fetch error(s) encountered")
 
-    generated_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     dashboard_payload: dict[str, Any] = {
         "meta": {
             "countryName": COUNTRY_NAME,
@@ -2190,6 +2219,7 @@ def main() -> None:
         "scorecards": scorecards,
         "series": series,
         "localConnectors": local_connectors_out,
+        "updateLog": update_log,
     }
     if pop_pyramid:
         dashboard_payload["populationPyramid"] = pop_pyramid

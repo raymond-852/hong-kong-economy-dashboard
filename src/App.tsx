@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Database, Flag, LayoutGrid } from 'lucide-react';
+import { Activity, Database, Flag, History, LayoutGrid } from 'lucide-react';
 import type {
   DashboardPayload,
   IndicatorDetail,
@@ -34,6 +34,7 @@ import { ScorecardGrid } from './components/ScorecardGrid';
 import { SectorComparisonChart } from './components/SectorComparisonChart';
 import { SeriesChartCard } from './components/SeriesChartCard';
 import { TourismPortsCard } from './components/TourismPortsCard';
+import { UpdateLogView } from './components/UpdateLogView';
 import { VitalStatsCards } from './components/VitalStatsCards';
 import { WorkforceExclFdhCard } from './components/WorkforceExclFdhCard';
 
@@ -52,6 +53,7 @@ export default function App() {
   const [pipelineOpen, setPipelineOpen] = useState<boolean>(false);
   const [activeDetail, setActiveDetail] = useState<IndicatorDetail | null>(null);
   const [activeEvent, setActiveEvent] = useState<NumberedPolicyEvent | null>(null);
+  const [highlightedSeriesId, setHighlightedSeriesId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,7 +106,22 @@ export default function App() {
 
   const handleSelectTab = (tabId: string) => {
     setActiveTab(tabId);
+    setHighlightedSeriesId(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleJumpToSeries = (industryId: string, seriesId: string) => {
+    setActiveTab(industryId);
+    setHighlightedSeriesId(seriesId);
+    window.setTimeout(() => {
+      const el = document.getElementById(`series-card-${seriesId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 120);
+    window.setTimeout(() => {
+      setHighlightedSeriesId((curr) => (curr === seriesId ? null : curr));
+    }, 2600);
   };
 
   if (error) {
@@ -131,6 +148,10 @@ export default function App() {
 
   const overallStyles = getStatusStyles(data.meta.overallStatus);
   const overallScoreStr = `${data.meta.overallScore >= 0 ? '+' : ''}${data.meta.overallScore.toFixed(1)}`;
+  const latestUpdateCount =
+    data.updateLog && data.updateLog.length > 0
+      ? data.updateLog[0].updatesCount
+      : data.meta.newDataUpdates.length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -220,6 +241,30 @@ export default function App() {
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={() => handleSelectTab('update_log')}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                activeTab === 'update_log'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+              }`}
+            >
+              <History className="h-3.5 w-3.5" />
+              <span>Update Log</span>
+              {latestUpdateCount > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] font-bold ${
+                    activeTab === 'update_log'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-100 text-emerald-700'
+                  }`}
+                >
+                  {latestUpdateCount}
+                </span>
+              )}
+            </button>
           </nav>
         </div>
       </header>
@@ -278,6 +323,8 @@ export default function App() {
               onOpenMethodology={() => setActiveDetail(COMPOSITE_SCORE_DETAIL)}
             />
           </div>
+        ) : activeTab === 'update_log' ? (
+          <UpdateLogView data={data} onJumpToSeries={handleJumpToSeries} />
         ) : activeIndustry ? (
           <div className="space-y-5">
             {/* Sector Header Banner & Controls */}
@@ -497,6 +544,7 @@ export default function App() {
                   viewMode={viewMode}
                   events={activeEvents}
                   showEvents={showEvents}
+                  highlighted={highlightedSeriesId === s.id}
                   onOpenDetail={(item) => setActiveDetail(getIndicatorDetail(item))}
                   onOpenEvent={(ev) => setActiveEvent(ev)}
                 />
