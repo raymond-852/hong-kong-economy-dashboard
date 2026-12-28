@@ -120,6 +120,122 @@ jobs:
               });
             }
 
+      - name: Notify Data Update Log Issue on New Data
+        if: steps.status.outputs.new_updates > 0
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const st = JSON.parse(fs.readFileSync('public/data/etl_status.json', 'utf8'));
+            const dash = JSON.parse(fs.readFileSync('public/data/dashboard.json', 'utf8'));
+            const updates = st.newDataUpdates || [];
+            if (updates.length === 0) return;
+
+            const { owner, repo } = context.repo;
+            const logLabel = 'data-update-log';
+            const liveUrl = `https://${owner}.github.io/${repo}/`;
+
+            // Map series & industry metadata for rich grouped table
+            const industryNameMap = new Map(
+              (dash.industries || []).map((ind) => [ind.id, ind.shortName || ind.name])
+            );
+            const industryOrder = new Map(
+              (dash.industries || []).map((ind, idx) => [ind.id, idx])
+            );
+            const seriesMap = new Map(
+              (dash.series || []).map((s) => [s.id, s])
+            );
+
+            const fmtVal = (s) => {
+              if (!s || s.latestValue === null || s.latestValue === undefined) return '—';
+              const v = Number(s.latestValue);
+              const num = Math.abs(v) >= 1000
+                ? v.toLocaleString('en-US', { maximumFractionDigits: 1 })
+                : v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+              const unit = s.unit === '%' ? '%' : ` ${s.unit.split(' (')[0]}`;
+              return `${num}${unit}`;
+            };
+
+            const fmtYoy = (s) => {
+              if (!s || s.latestYoy === null || s.latestYoy === undefined) return '—';
+              const y = Number(s.latestYoy);
+              const sign = y >= 0 ? '+' : '';
+              return s.isRate ? `${sign}${y.toFixed(1)} pp` : `${sign}${y.toFixed(1)}%`;
+            };
+
+            // Group updated indicators by tab/sector
+            const grouped = new Map();
+            for (const u of updates) {
+              const s = seriesMap.get(u.id);
+              const indId = s ? s.industry : 'other';
+              if (!grouped.has(indId)) grouped.set(indId, []);
+              grouped.get(indId).push({ u, s });
+            }
+            const sortedIndIds = Array.from(grouped.keys()).sort(
+              (a, b) => (industryOrder.get(a) ?? 999) - (industryOrder.get(b) ?? 999)
+            );
+
+            const meta = dash.meta || {};
+            const score = typeof meta.overallScore === 'number'
+              ? `${meta.overallScore >= 0 ? '+' : ''}${meta.overallScore.toFixed(1)}`
+              : '—';
+            const lines = [
+              `### New Hong Kong Data Published (${updates.length} indicator${updates.length === 1 ? '' : 's'} updated)`,
+              '',
+              `@${owner} — **Overall Outlook:** ${meta.overallStatus || '—'} (${score}) · **Refreshed:** \`${st.generatedAt}\` · [Open Live Dashboard](${liveUrl})`,
+              '',
+            ];
+
+            for (const indId of sortedIndIds) {
+              const tabName = industryNameMap.get(indId) || indId;
+              lines.push(`#### ${tabName}`);
+              lines.push('| Indicator | Period Update | Latest Value | YoY |');
+              lines.push('|---|---|---:|---:|');
+              for (const { u, s } of grouped.get(indId)) {
+                const prev = u.previousDate || 'New';
+                const title = (u.title || u.id).replace(/\|/g, '\\|');
+                lines.push(`| ${title} | \`${prev}\` → \`${u.latestDate}\` | ${fmtVal(s)} | ${fmtYoy(s)} |`);
+              }
+              lines.push('');
+            }
+
+            const commentBody = lines.join('\n');
+
+            // Find or create the single ongoing Data Update Log issue
+            const existingIssues = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: logLabel,
+            });
+            let logIssue = existingIssues.data[0];
+
+            if (!logIssue) {
+              const created = await github.rest.issues.create({
+                owner,
+                repo,
+                title: 'Data Update Log: Hong Kong Economy Pulse',
+                body: [
+                  'Ongoing automated changelog for **Hong Kong Economy Pulse**.',
+                  '',
+                  `Whenever scheduled or manual ETL runs detect newer official data, a grouped summary comment is posted here so GitHub emails and notifies @${owner} automatically.`,
+                  '',
+                  `- Live Dashboard: ${liveUrl}`,
+                  '- Schedule: Every Monday (02:00 UTC) and the 1st & 15th of each month (03:00 UTC)',
+                ].join('\n'),
+                labels: [logLabel],
+                assignees: [owner],
+              });
+              logIssue = created.data;
+            }
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: logIssue.number,
+              body: commentBody,
+            });
+
   deploy:
     needs: refresh-data
     if: needs.refresh-data.outputs.data_pushed == 'true'
