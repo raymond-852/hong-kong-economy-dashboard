@@ -1,19 +1,31 @@
 {
-  "generatedAt": "2026-12-23T16:32:49Z",
-  "etlMode": "local",
+  "generatedAt": "2026-12-28T09:18:02Z",
+  "etlMode": "cloud",
   "totalSeries": 69,
   "newDataUpdates": [
     {
-      "id": "finance_monetary_base",
-      "title": "HK Monetary Base & Interbank Liquidity",
-      "previousDate": "2026-11",
-      "latestDate": "2026-12"
+      "id": "global_gold_price",
+      "title": "Gold Spot Price (USD/troy oz)",
+      "previousDate": "2026-12",
+      "latestDate": "2025-06"
     },
     {
-      "id": "finance_hkex_mktcap",
-      "title": "HKEX Total Stock Market Capitalization",
-      "previousDate": "2026-11",
-      "latestDate": "2026-Q3"
+      "id": "trade_merch_exports",
+      "title": "Total Merchandise Exports vs. Imports",
+      "previousDate": "2026-10",
+      "latestDate": "2026-11"
+    },
+    {
+      "id": "tech_ai_hw_exports",
+      "title": "AI Hardware & Semiconductor Exports (SITC 75+77)",
+      "previousDate": "2026-10",
+      "latestDate": "2026-11"
+    },
+    {
+      "id": "tech_ai_export_share",
+      "title": "AI Hardware & Electronics Share of Total Exports",
+      "previousDate": "2026-10",
+      "latestDate": "2026-11"
     }
   ],
   "failedCloudFetches": [
@@ -26,11 +38,29 @@
       "id": "bis_dsr",
       "title": "BIS Private Non-Financial DSR",
       "error": "HTTP Error 503: Service Unavailable"
+    },
+    {
+      "id": "global_binance_paxg",
+      "title": "Binance PAXG Physical Gold",
+      "error": "HTTP Error 451: "
+    },
+    {
+      "id": "global_binance_btc",
+      "title": "Binance BTC/USD",
+      "error": "HTTP Error 451: "
     }
   ],
-  "staleSeries": [],
-  "needsLocalAttention": false,
+  "staleSeries": [
+    {
+      "id": "global_gold_price",
+      "title": "Gold Spot Price (USD/troy oz)",
+      "latestDate": "2025-06",
+      "freshness": "stale"
+    }
+  ],
+  "needsLocalAttention": true,
   "localAttentionReasons": [
-    "2 upstream endpoint fetch error(s) encountered"
+    "Gold Spot Price (USD/troy oz) is stale (latest: 2025-06)",
+    "4 upstream endpoint fetch error(s) encountered"
   ]
 }
