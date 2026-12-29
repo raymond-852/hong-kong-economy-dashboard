@@ -10,4 +10,5 @@
  * - Allow response editing: OFF
  * - See summary charts and text responses: OFF
  */
-export const GOOGLE_FORM_URL = '';
+export const GOOGLE_FORM_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSdOzZXxZI9jyqfLrWaWL7cvrKHdmdKvnAKH5GRoD3c0Y-QXgg/viewform';
