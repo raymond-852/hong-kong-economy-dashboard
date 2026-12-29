@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Database, Flag, History, LayoutGrid } from 'lucide-react';
+import { Activity, Database, Flag, History, Info, LayoutGrid } from 'lucide-react';
 import type {
   DashboardPayload,
   FdhFilterMode,
@@ -10,7 +10,6 @@ import type {
   ViewMode,
 } from './types';
 import {
-  COMPOSITE_SCORE_DETAIL,
   FNB_ESTABLISHMENTS_DETAIL,
   getIndicatorDetail,
   POPULATION_FDH_DETAIL,
@@ -35,6 +34,7 @@ import { IndustryIcon } from './components/IndustryIcon';
 import { PopulationFdhCard } from './components/PopulationFdhCard';
 import { PopulationProjectionCard } from './components/PopulationProjectionCard';
 import { PopulationPyramidCard } from './components/PopulationPyramidCard';
+import { ScoreBreakdownModal, type ScoreModalTarget } from './components/ScoreBreakdownModal';
 import { ScorecardGrid } from './components/ScorecardGrid';
 import { SectorComparisonChart } from './components/SectorComparisonChart';
 import { SeriesChartCard } from './components/SeriesChartCard';
@@ -63,6 +63,7 @@ export default function App() {
   const [pipelineOpen, setPipelineOpen] = useState<boolean>(false);
   const [activeDetail, setActiveDetail] = useState<IndicatorDetail | null>(null);
   const [activeEvent, setActiveEvent] = useState<NumberedPolicyEvent | null>(null);
+  const [scoreModalTarget, setScoreModalTarget] = useState<ScoreModalTarget>(null);
   const [highlightedSeriesId, setHighlightedSeriesId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -287,10 +288,18 @@ export default function App() {
             <section className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-5 text-white shadow-sm sm:p-7">
               <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
                 <div className="max-w-2xl">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-blue-100 ring-1 ring-inset ring-white/15">
+                  <button
+                    type="button"
+                    onClick={() => setScoreModalTarget({ kind: 'overall' })}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-blue-100 ring-1 ring-inset ring-white/15 transition hover:bg-white/20"
+                    title="View Overall Outlook score formula & weights"
+                  >
                     <span className={`h-2 w-2 rounded-full ${overallStyles.dot}`} />
-                    Hong Kong Corporate Outlook: {data.meta.overallStatus} ({overallScoreStr})
-                  </span>
+                    <span>
+                      Hong Kong Corporate Outlook: {data.meta.overallStatus} ({overallScoreStr})
+                    </span>
+                    <Info className="h-3.5 w-3.5 text-blue-200/80" />
+                  </button>
                   <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
                     Hong Kong Economy &amp; Industry Prospects
                   </h2>
@@ -324,13 +333,18 @@ export default function App() {
             </section>
 
             {/* Sector Scorecard Grid */}
-            <ScorecardGrid scorecards={data.scorecards} onSelectIndustry={handleSelectTab} />
+            <ScorecardGrid
+              scorecards={data.scorecards}
+              onSelectIndustry={handleSelectTab}
+              onOpenScoreBreakdown={(sc) => setScoreModalTarget({ kind: 'sector', scorecard: sc })}
+            />
 
             {/* Cross-Sector Momentum Bar Chart */}
             <SectorComparisonChart
               scorecards={data.scorecards}
+              series={data.series}
               onSelectIndustry={handleSelectTab}
-              onOpenMethodology={() => setActiveDetail(COMPOSITE_SCORE_DETAIL)}
+              onOpenMethodology={() => setScoreModalTarget({ kind: 'overall' })}
             />
           </div>
         ) : activeTab === 'update_log' ? (
@@ -625,6 +639,14 @@ export default function App() {
       {/* Modals */}
       <ChartDetailModal detail={activeDetail} onClose={() => setActiveDetail(null)} />
       <EventDetailModal event={activeEvent} onClose={() => setActiveEvent(null)} />
+      <ScoreBreakdownModal
+        target={scoreModalTarget}
+        data={data}
+        onClose={() => setScoreModalTarget(null)}
+        onSelectSectorTarget={(sc) => setScoreModalTarget({ kind: 'sector', scorecard: sc })}
+        onSelectIndustry={handleSelectTab}
+        onJumpToSeries={handleJumpToSeries}
+      />
       <DataPipelineModal open={pipelineOpen} data={data} onClose={() => setPipelineOpen(false)} />
     </div>
   );

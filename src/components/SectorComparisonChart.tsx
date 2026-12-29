@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Info, Maximize2 } from 'lucide-react';
-import type { Scorecard } from '../types';
+import type { Scorecard, SeriesItem } from '../types';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { getStatusStyles } from '../utils/format';
+import { computeSectorScoreBreakdown } from '../utils/scoring';
 import { ChartModalShell } from './ChartModalShell';
 
-function buildComparisonOption(sorted: Scorecard[], isCompact: boolean): echarts.EChartsOption {
+function buildComparisonOption(
+  sorted: Scorecard[],
+  series: SeriesItem[],
+  isCompact: boolean
+): echarts.EChartsOption {
   return {
     animationDuration: 350,
     grid: {
@@ -28,10 +33,25 @@ function buildComparisonOption(sorted: Scorecard[], isCompact: boolean): echarts
         if (!first || first.dataIndex === undefined) return '';
         const sc = sorted[first.dataIndex];
         if (!sc) return '';
+        const bd = computeSectorScoreBreakdown(sc.industryId, series);
+        const topContrib = [...bd.scoredItems]
+          .sort((a, b) => Math.abs(b.weightedContribution) - Math.abs(a.weightedContribution))
+          .slice(0, 3);
+        const contribHtml = topContrib
+          .map((c) => {
+            const sign = c.clampedValue >= 0 ? '+' : '';
+            const shortTitle =
+              c.series.title.length > 30 ? `${c.series.title.slice(0, 28)}…` : c.series.title;
+            return `<div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#e2e8f0"><span>${shortTitle}</span><span style="font-family:monospace;color:#ffffff">${sign}${c.clampedValue.toFixed(1)} × ${c.weight.toFixed(1)}</span></div>`;
+          })
+          .join('');
         return [
-          `<div style="font-weight:700;margin-bottom:4px">${sc.name}</div>`,
-          `<div>Composite Score: <strong>${sc.prospectScore >= 0 ? '+' : ''}${sc.prospectScore.toFixed(1)}</strong> (${sc.status})</div>`,
-          `<div style="margin-top:4px;color:#cbd5e1;font-size:11px;max-width:260px;white-space:normal">${sc.takeaway}</div>`,
+          `<div style="font-weight:700;margin-bottom:4px;color:#ffffff">${sc.name}</div>`,
+          `<div style="color:#e2e8f0">Composite Score: <strong style="color:#ffffff">${sc.prospectScore >= 0 ? '+' : ''}${sc.prospectScore.toFixed(1)}</strong> (${sc.status}) · Σw = ${bd.totalWeight.toFixed(1)}</div>`,
+          contribHtml
+            ? `<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.25)">${contribHtml}</div>`
+            : '',
+          `<div style="margin-top:4px;color:#94a3b8;font-size:10.5px">Click ⓘ for full formula &amp; weights · Click bar to open tab</div>`,
         ].join('');
       },
     },
@@ -86,12 +106,14 @@ function buildComparisonOption(sorted: Scorecard[], isCompact: boolean): echarts
 
 interface SectorComparisonChartProps {
   scorecards: Scorecard[];
+  series: SeriesItem[];
   onSelectIndustry: (industryId: string) => void;
   onOpenMethodology: () => void;
 }
 
 export function SectorComparisonChart({
   scorecards,
+  series,
   onSelectIndustry,
   onOpenMethodology,
 }: SectorComparisonChartProps) {
@@ -131,14 +153,14 @@ export function SectorComparisonChart({
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
-    chart.setOption(buildComparisonOption(sorted, isCompact), true);
+    chart.setOption(buildComparisonOption(sorted, series, isCompact), true);
     chart.off('click');
     chart.on('click', (params: { dataIndex?: number }) => {
       if (params.dataIndex !== undefined && sorted[params.dataIndex]) {
         onSelectIndustry(sorted[params.dataIndex].industryId);
       }
     });
-  }, [sorted, isCompact, onSelectIndustry]);
+  }, [sorted, series, isCompact, onSelectIndustry]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -164,7 +186,7 @@ export function SectorComparisonChart({
   useEffect(() => {
     const chart = modalChartRef.current;
     if (!expanded || !chart) return;
-    chart.setOption(buildComparisonOption(sorted, modalCompact), true);
+    chart.setOption(buildComparisonOption(sorted, series, modalCompact), true);
     chart.off('click');
     chart.on('click', (params: { dataIndex?: number }) => {
       if (params.dataIndex !== undefined && sorted[params.dataIndex]) {
@@ -172,7 +194,7 @@ export function SectorComparisonChart({
         onSelectIndustry(sorted[params.dataIndex].industryId);
       }
     });
-  }, [expanded, sorted, modalCompact, onSelectIndustry]);
+  }, [expanded, sorted, series, modalCompact, onSelectIndustry]);
 
   const handleDownloadCsv = () => {
     const headers = ['sector', 'status', 'composite_score', 'primary_kpi', 'takeaway'];
