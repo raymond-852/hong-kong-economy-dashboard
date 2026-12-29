@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import type { DashboardPayload, UpdateLogEntry, UpdateLogItem } from '../types';
+import { useI18n } from '../i18n/I18nContext';
+import { SERIES_ZH } from '../i18n/seriesZh';
 import {
   formatDelta,
   formatUtcTimestamp,
@@ -28,6 +30,7 @@ const GITHUB_LOG_ISSUES_URL =
   'https://github.com/raymond-852/hong-kong-economy-dashboard/issues';
 
 export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
+  const { lang, isZh, t, localizeStatus, localizeUnit, localizeOrigin } = useI18n();
   const [selectedSector, setSelectedSector] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -105,12 +108,15 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
           if (selectedSector !== 'all' && item.industry !== selectedSector) return false;
           if (!normalizedQuery) return true;
           const ind = industryMap.get(item.industry);
+          const zhTitle = SERIES_ZH[item.id]?.title ?? '';
           const haystack = [
             item.title,
+            zhTitle,
             item.id,
             item.latestDate,
             item.previousDate ?? '',
             item.origin,
+            localizeOrigin(item.origin),
             ind?.shortName ?? '',
             ind?.name ?? '',
           ]
@@ -121,7 +127,7 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
         return { ...entry, updates: matchedUpdates };
       })
       .filter((entry) => entry.updates.length > 0);
-  }, [entries, selectedSector, normalizedQuery, industryMap]);
+  }, [entries, selectedSector, normalizedQuery, industryMap, localizeOrigin]);
 
   const totalLoggedUpdates = useMemo(
     () => entries.reduce((sum, e) => sum + e.updates.length, 0),
@@ -142,16 +148,14 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display text-xl font-extrabold text-slate-900 sm:text-2xl">
-                  Data Update Log
+                  {t('updateLogTitle')}
                 </h2>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
                   <Sparkles className="h-3 w-3" />
-                  {entries.length} {entries.length === 1 ? 'Refresh' : 'Refreshes'} Logged
+                  {t('refreshesLogged', { count: entries.length })}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                Chronological feed of newly published official Hong Kong &amp; global indicators (rolling history of up to 50 data refreshes). Click any row to jump directly to its chart.
-              </p>
+              <p className="mt-1 text-xs text-slate-500 sm:text-sm">{t('updateLogDesc')}</p>
             </div>
           </div>
 
@@ -162,7 +166,7 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
             className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-white hover:text-slate-900"
           >
             <Bell className="h-3.5 w-3.5 text-emerald-600" />
-            <span>GitHub Email Update Log</span>
+            <span>{t('githubUpdateLogBtn')}</span>
             <ExternalLink className="h-3 w-3 text-slate-400" />
           </a>
         </div>
@@ -170,28 +174,26 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
         {/* 4 Summary Tiles */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4 sm:grid-cols-4">
           <div className="rounded-xl bg-slate-50 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-slate-500">Latest Data Refresh</div>
+            <div className="text-[11px] font-medium text-slate-500">{t('latestDataRefresh')}</div>
             <div className="mt-0.5 text-xs font-extrabold text-slate-900 sm:text-sm">
-              {formatUtcTimestamp(latestEntry?.generatedAt ?? data.meta.generatedAt)}
+              {formatUtcTimestamp(latestEntry?.generatedAt ?? data.meta.generatedAt, lang)}
             </div>
           </div>
           <div className="rounded-xl bg-emerald-50/70 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-emerald-700">Latest New Releases</div>
+            <div className="text-[11px] font-medium text-emerald-700">{t('latestNewReleases')}</div>
             <div className="mt-0.5 font-display text-base font-extrabold text-emerald-900">
-              {latestEntry ? latestEntry.updatesCount : 0} indicators
+              {t('indicatorsCount', { count: latestEntry ? latestEntry.updatesCount : 0 })}
             </div>
           </div>
           <div className="rounded-xl bg-blue-50/70 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-blue-700">Total Logged Updates</div>
+            <div className="text-[11px] font-medium text-blue-700">{t('totalLoggedUpdates')}</div>
             <div className="mt-0.5 font-display text-base font-extrabold text-blue-900">
-              {totalLoggedUpdates} prints
+              {t('printsCount', { count: totalLoggedUpdates })}
             </div>
           </div>
           <div className="rounded-xl bg-slate-50 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-slate-500">Auto-Check Schedule</div>
-            <div className="mt-0.5 text-xs font-bold text-slate-800">
-              Mon + 1st &amp; 15th (UTC)
-            </div>
+            <div className="text-[11px] font-medium text-slate-500">{t('autoCheckSchedule')}</div>
+            <div className="mt-0.5 text-xs font-bold text-slate-800">{t('scheduleText')}</div>
           </div>
         </div>
 
@@ -203,7 +205,7 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search indicator, sector, or period…"
+              placeholder={t('searchPlaceholder')}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-1.5 pl-8 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:outline-none"
             />
             {searchQuery && (
@@ -211,7 +213,7 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                aria-label="Clear search"
+                aria-label={t('close')}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -228,7 +230,7 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
               }`}
             >
-              All Sectors ({totalLoggedUpdates})
+              {t('allSectorsFilter', { count: totalLoggedUpdates })}
             </button>
             {activeSectors.map((ind) => {
               const active = selectedSector === ind.id;
@@ -257,14 +259,16 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-xs">
           <History className="mx-auto h-8 w-8 text-slate-300" />
           <h3 className="mt-2 font-display text-base font-bold text-slate-800">
-            {entries.length === 0
-              ? 'No data updates logged yet'
-              : 'No matching updates for the current filter'}
+            {entries.length === 0 ? t('noUpdatesYet') : t('noMatchingUpdates')}
           </h3>
           <p className="mt-1 text-xs text-slate-500">
             {entries.length === 0
-              ? 'New official releases will appear here automatically on the next scheduled ETL refresh.'
-              : 'Try clearing the search query or selecting "All Sectors".'}
+              ? isZh
+                ? '下次自動數據更新時，最新發布的官方指標將會自動記錄於此。'
+                : 'New official releases will appear here automatically on the next scheduled ETL refresh.'
+              : isZh
+                ? '請嘗試清除搜尋條件或選擇「全部板塊」。'
+                : 'Try clearing the search query or selecting "All Sectors".'}
           </p>
         </div>
       ) : (
@@ -284,11 +288,11 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     {isLatest && (
                       <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                        Latest
+                        {t('latestBadge')}
                       </span>
                     )}
                     <span className="font-display text-sm font-extrabold text-slate-900">
-                      {formatUtcTimestamp(entry.generatedAt)}
+                      {formatUtcTimestamp(entry.generatedAt, lang)}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-600 ring-1 ring-slate-200">
                       {entry.etlMode === 'cloud' ? (
@@ -305,11 +309,10 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${stStyles.pill}`}
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${stStyles.dot}`} />
-                      Outlook: {entry.overallStatus} ({scoreStr})
+                      {t('overallLabel')}: {localizeStatus(entry.overallStatus)} ({scoreStr})
                     </span>
                     <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200">
-                      {entry.updates.length}{' '}
-                      {entry.updates.length === 1 ? 'update' : 'updates'}
+                      {t('updatesBadge', { count: entry.updates.length })}
                     </span>
                   </div>
                 </div>
@@ -319,25 +322,28 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
                   <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
                     <thead className="bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       <tr>
-                        <th className="px-4 py-2.5 sm:px-5">Sector</th>
-                        <th className="px-3 py-2.5">Indicator</th>
-                        <th className="px-3 py-2.5">Period Update</th>
-                        <th className="px-3 py-2.5 text-right">Latest Value</th>
-                        <th className="px-3 py-2.5 text-right">YoY</th>
-                        <th className="px-4 py-2.5 text-right sm:px-5">Chart</th>
+                        <th className="px-4 py-2.5 sm:px-5">{t('colSector')}</th>
+                        <th className="px-3 py-2.5">{t('colIndicator')}</th>
+                        <th className="px-3 py-2.5">{t('colPeriodUpdate')}</th>
+                        <th className="px-3 py-2.5 text-right">{t('colLatestValue')}</th>
+                        <th className="px-3 py-2.5 text-right">{t('yoy')}</th>
+                        <th className="px-4 py-2.5 text-right sm:px-5">{t('colChart')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {entry.updates.map((item) => {
                         const ind = industryMap.get(item.industry);
                         const liveSeries = seriesById.get(item.id);
+                        const displayTitle = isZh ? SERIES_ZH[item.id]?.title ?? item.title : item.title;
+                        const displayOrigin = localizeOrigin(item.origin);
+                        const displayUnit = localizeUnit(item.unit);
                         const shortUnit =
-                          item.unit === '%' ? '' : item.unit.split(' (')[0];
+                          displayUnit === '%' ? '' : displayUnit.split(' (')[0].split('（')[0];
                         const valText =
                           item.latestValue !== null
-                            ? `${formatValue(item.latestValue, item.unit)} ${shortUnit}`.trim()
+                            ? `${formatValue(item.latestValue, displayUnit)} ${shortUnit}`.trim()
                             : '—';
-                        const yoyText = formatDelta(item.latestYoy, item.isRate);
+                        const yoyText = formatDelta(item.latestYoy, item.isRate, lang);
                         const yoyColor = getDeltaColorClass(
                           item.latestYoy,
                           liveSeries?.polarity ?? 'higher_better'
@@ -359,13 +365,13 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
                             </td>
                             <td className="px-3 py-2.5">
                               <div className="font-semibold text-slate-900 group-hover:text-blue-700">
-                                {item.title}
+                                {displayTitle}
                               </div>
-                              <div className="text-[10px] text-slate-400">{item.origin}</div>
+                              <div className="text-[10px] text-slate-400">{displayOrigin}</div>
                             </td>
                             <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px]">
                               <span className="text-slate-400">
-                                {item.previousDate ?? 'New'}
+                                {item.previousDate ?? (isZh ? '新增' : 'New')}
                               </span>
                               <span className="mx-1.5 text-slate-300">→</span>
                               <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700 ring-1 ring-emerald-200/70">
@@ -382,7 +388,7 @@ export function UpdateLogView({ data, onJumpToSeries }: UpdateLogViewProps) {
                             </td>
                             <td className="whitespace-nowrap px-4 py-2.5 text-right sm:px-5">
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 opacity-80 transition group-hover:opacity-100">
-                                <span>View</span>
+                                <span>{t('view')}</span>
                                 <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                               </span>
                             </td>

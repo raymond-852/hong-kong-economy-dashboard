@@ -44,9 +44,9 @@ export function getEventsForIndustry(
     .map((ev, idx) => ({ ...ev, badgeIndex: idx + 1 }));
 }
 
-export function formatEventDateLabel(ev: PolicyEvent): string {
+export function formatEventDateLabel(ev: PolicyEvent, lang: 'en' | 'zh-HK' = 'en'): string {
   if (ev.kind === 'period' && ev.startDate && ev.endDate) {
-    return `${ev.startDate} to ${ev.endDate}`;
+    return lang === 'zh-HK' ? `${ev.startDate} 至 ${ev.endDate}` : `${ev.startDate} to ${ev.endDate}`;
   }
   return ev.date ?? '';
 }

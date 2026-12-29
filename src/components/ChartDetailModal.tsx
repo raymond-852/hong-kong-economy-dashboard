@@ -1,5 +1,6 @@
 import { AlertTriangle, BookOpen, Calculator, Database, ExternalLink, FileSpreadsheet, Lightbulb, X } from 'lucide-react';
 import type { IndicatorDetail } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ChartDetailModalProps {
   detail: IndicatorDetail | null;
@@ -7,7 +8,10 @@ interface ChartDetailModalProps {
 }
 
 export function ChartDetailModal({ detail, onClose }: ChartDetailModalProps) {
+  const { isZh, t, localizeDetail } = useI18n();
   if (!detail) return null;
+
+  const d = localizeDetail(detail);
 
   return (
     <div
@@ -15,7 +19,7 @@ export function ChartDetailModal({ detail, onClose }: ChartDetailModalProps) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={detail.title}
+      aria-label={d.title}
     >
       <div
         className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
@@ -26,20 +30,20 @@ export function ChartDetailModal({ detail, onClose }: ChartDetailModalProps) {
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
-              Indicator Methodology & Implication
+              {t('methodologyBadge')}
             </span>
             <h2 className="mt-1.5 font-display text-lg font-extrabold text-slate-900 sm:text-xl">
-              {detail.title}
+              {d.title}
             </h2>
-            {detail.subtitle && (
-              <p className="mt-0.5 text-xs text-slate-500">{detail.subtitle}</p>
+            {d.subtitle && (
+              <p className="mt-0.5 text-xs text-slate-500">{d.subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close methodology modal"
+            aria-label={t('close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -49,24 +53,24 @@ export function ChartDetailModal({ detail, onClose }: ChartDetailModalProps) {
           <section className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
             <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
               <BookOpen className="h-4 w-4 text-blue-600" />
-              What It Measures
+              {t('whatItMeasures')}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-              {detail.whatItMeasures}
+              {d.whatItMeasures}
             </p>
           </section>
 
           <section className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
             <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
               <Calculator className="h-4 w-4 text-indigo-600" />
-              Calculation Method
+              {t('howCalculated')}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-              {detail.calculationMethod}
+              {d.calculationMethod}
             </p>
-            {detail.formula && (
+            {d.formula && (
               <pre className="mt-2.5 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100">
-                {detail.formula}
+                {d.formula}
               </pre>
             )}
           </section>
@@ -74,26 +78,26 @@ export function ChartDetailModal({ detail, onClose }: ChartDetailModalProps) {
           <section className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5">
             <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800">
               <Lightbulb className="h-4 w-4 text-emerald-600" />
-              Business Prospect Implication
+              {t('businessImplication')}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-emerald-950">
-              {detail.businessImplication}
+              {d.businessImplication}
             </p>
-            {detail.keyThreshold && (
+            {d.keyThreshold && (
               <div className="mt-2.5 inline-flex items-center rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
-                Key Benchmark: {detail.keyThreshold}
+                {t('keyThreshold')}: {d.keyThreshold}
               </div>
             )}
           </section>
 
-          {detail.specialNote && (
+          {d.specialNote && (
             <section className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5">
               <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-800">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
-                Special Data Note
+                {isZh ? '數據特別說明' : 'Special Data Note'}
               </h3>
               <p className="mt-1.5 text-sm leading-relaxed text-amber-950">
-                {detail.specialNote}
+                {d.specialNote}
               </p>
             </section>
           )}
@@ -101,36 +105,38 @@ export function ChartDetailModal({ detail, onClose }: ChartDetailModalProps) {
           <section className="rounded-xl border border-slate-200/80 bg-white p-3.5">
             <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
               <Database className="h-4 w-4 text-slate-500" />
-              Official Source & Reference
+              {t('officialSourceRef')}
             </h3>
             <dl className="mt-2.5 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
               <div>
-                <dt className="text-slate-400">Publisher</dt>
-                <dd className="font-semibold text-slate-800">{detail.sourceName}</dd>
+                <dt className="text-slate-400">{t('sourceLabel')}</dt>
+                <dd className="font-semibold text-slate-800">{d.sourceName}</dd>
               </div>
               <div>
-                <dt className="text-slate-400">Series Code</dt>
-                <dd className="font-mono font-semibold text-slate-800">{detail.seriesCode}</dd>
+                <dt className="text-slate-400">{t('seriesCodeLabel')}</dt>
+                <dd className="font-mono font-semibold text-slate-800">{d.seriesCode}</dd>
               </div>
               <div>
-                <dt className="text-slate-400">Frequency & Feed</dt>
+                <dt className="text-slate-400">
+                  {t('frequencyLabel')} · {t('dataOriginLabel')}
+                </dt>
                 <dd className="font-semibold text-slate-800">
-                  {detail.frequency} · {detail.origin}
+                  {d.frequency} · {d.origin}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-400">Scorecard Role</dt>
-                <dd className="font-semibold text-slate-800">{detail.scoringRole}</dd>
+                <dt className="text-slate-400">{t('scoringRoleLabel')}</dt>
+                <dd className="font-semibold text-slate-800">{d.scoringRole}</dd>
               </div>
             </dl>
 
-            {detail.sourceLinks && detail.sourceLinks.length > 0 && (
+            {d.sourceLinks && d.sourceLinks.length > 0 && (
               <div className="mt-3.5 border-t border-slate-100 pt-3">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Direct Official Data &amp; Landing Pages
+                  {t('directOfficialLinks')}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {detail.sourceLinks.map((lnk) => {
+                  {d.sourceLinks.map((lnk) => {
                     const isSpreadsheet = lnk.format === 'excel' || lnk.format === 'csv';
                     return (
                       <a

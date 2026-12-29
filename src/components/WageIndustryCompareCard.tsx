@@ -7,6 +7,8 @@ import type {
   IndustryWageSpreadItem,
   WageFdhSplit,
 } from '../types';
+import { useI18n } from '../i18n/I18nContext';
+import { WAGE_INDUSTRY_ZH } from '../i18n/domainZh';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -17,13 +19,18 @@ function fmtHkd(v: number | null | undefined): string {
   return `HK$${Math.round(v).toLocaleString()}`;
 }
 
+function getIndLabel(name: string, isZh: boolean): string {
+  return isZh ? WAGE_INDUSTRY_ZH[name] ?? name : name;
+}
+
 function buildSpreadOption(params: {
   items: IndustryWageSpreadItem[];
   latestYear: string;
   isCompact: boolean;
   isModal: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { items, latestYear, isCompact, isModal } = params;
+  const { items, latestYear, isCompact, isModal, isZh } = params;
   const ordered = [...items].reverse();
 
   return {
@@ -58,12 +65,13 @@ function buildSpreadOption(params: {
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         const yoyStr =
           it.yoyPct !== null ? `${it.yoyPct >= 0 ? '+' : ''}${it.yoyPct.toFixed(1)}%` : '—';
+        const lbl = getIndLabel(it.name, isZh);
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${it.name} (${latestYear}, Excl. FDH)</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#059669')}75th Percentile (Upper):</span><strong style="color:#ffffff">${fmtHkd(it.p75)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}50th Percentile (Median):</span><strong style="color:#93c5fd">${fmtHkd(it.median)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#f59e0b')}25th Percentile (Entry):</span><strong style="color:#ffffff">${fmtHkd(it.p25)}</strong></div>`,
-          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">Median YoY Change:</span><strong style="color:#6ee7b7">${yoyStr}</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${lbl} (${latestYear}, ${isZh ? '不包括外傭' : 'Excl. FDH'})</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#059669')}${isZh ? '第 75 百分位數（較高）' : '75th Percentile (Upper)'}:</span><strong style="color:#ffffff">${fmtHkd(it.p75)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}${isZh ? '第 50 百分位數（中位數）' : '50th Percentile (Median)'}:</span><strong style="color:#93c5fd">${fmtHkd(it.median)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#f59e0b')}${isZh ? '第 25 百分位數（入門）' : '25th Percentile (Entry)'}:</span><strong style="color:#ffffff">${fmtHkd(it.p25)}</strong></div>`,
+          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">${isZh ? '中位數按年變動' : 'Median YoY Change'}:</span><strong style="color:#6ee7b7">${yoyStr}</strong></div>`,
         ].join('');
       },
     },
@@ -79,30 +87,31 @@ function buildSpreadOption(params: {
     },
     yAxis: {
       type: 'category',
-      data: ordered.map((it) =>
-        isCompact && it.name.length > 22 ? `${it.name.slice(0, 20)}…` : it.name
-      ),
+      data: ordered.map((it) => {
+        const lbl = getIndLabel(it.name, isZh);
+        return isCompact && lbl.length > (isZh ? 11 : 22) ? `${lbl.slice(0, isZh ? 10 : 20)}…` : lbl;
+      }),
       axisLine: { lineStyle: { color: '#e2e8f0' } },
       axisTick: { show: false },
       axisLabel: { color: '#334155', fontSize: isCompact ? 9.5 : 11, fontWeight: 500 },
     },
     series: [
       {
-        name: '25th Percentile (Entry)',
+        name: isZh ? '第 25 百分位數（入門）' : '25th Percentile (Entry)',
         type: 'bar',
         barMaxWidth: 8,
         itemStyle: { color: '#f59e0b', borderRadius: [0, 3, 3, 0] },
         data: ordered.map((it) => it.p25),
       },
       {
-        name: 'Median (50th)',
+        name: isZh ? '中位數（第 50）' : 'Median (50th)',
         type: 'bar',
         barMaxWidth: 9,
         itemStyle: { color: '#2563eb', borderRadius: [0, 3, 3, 0] },
         data: ordered.map((it) => it.median),
       },
       {
-        name: '75th Percentile (Upper)',
+        name: isZh ? '第 75 百分位數（較高）' : '75th Percentile (Upper)',
         type: 'bar',
         barMaxWidth: 8,
         itemStyle: { color: '#059669', borderRadius: [0, 3, 3, 0] },
@@ -118,10 +127,11 @@ function buildMmeeOption(params: {
   fdhMode: FdhFilterMode;
   isCompact: boolean;
   isModal: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { items, latestPeriod, fdhMode, isCompact, isModal } = params;
+  const { items, latestPeriod, fdhMode, isCompact, isModal, isZh } = params;
   const ordered = [...items].reverse();
-  const fdhTag = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhTag = fdhMode === 'excl' ? (isZh ? '不包括外傭' : 'Excl. FDH') : isZh ? '包括外傭' : 'Incl. FDH';
 
   return {
     animationDuration: 320,
@@ -155,12 +165,13 @@ function buildMmeeOption(params: {
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         const yoyStr =
           it.yoyPct !== null ? `${it.yoyPct >= 0 ? '+' : ''}${it.yoyPct.toFixed(1)}%` : '—';
+        const lbl = getIndLabel(it.name, isZh);
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${it.name} (${latestPeriod}, ${fdhTag})</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}Overall Median:</span><strong style="color:#ffffff">${fmtHkd(it.total)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}Male Median:</span><strong style="color:#ffffff">${fmtHkd(it.male)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}Female Median:</span><strong style="color:#ffffff">${fmtHkd(it.female)}</strong></div>`,
-          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">Overall YoY Change:</span><strong style="color:#6ee7b7">${yoyStr}</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${lbl} (${latestPeriod}, ${fdhTag})</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}${isZh ? '整體中位數' : 'Overall Median'}:</span><strong style="color:#ffffff">${fmtHkd(it.total)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}${isZh ? '男性中位數' : 'Male Median'}:</span><strong style="color:#ffffff">${fmtHkd(it.male)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}${isZh ? '女性中位數' : 'Female Median'}:</span><strong style="color:#ffffff">${fmtHkd(it.female)}</strong></div>`,
+          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">${isZh ? '整體按年變動' : 'Overall YoY Change'}:</span><strong style="color:#6ee7b7">${yoyStr}</strong></div>`,
         ].join('');
       },
     },
@@ -176,30 +187,31 @@ function buildMmeeOption(params: {
     },
     yAxis: {
       type: 'category',
-      data: ordered.map((it) =>
-        isCompact && it.name.length > 22 ? `${it.name.slice(0, 20)}…` : it.name
-      ),
+      data: ordered.map((it) => {
+        const lbl = getIndLabel(it.name, isZh);
+        return isCompact && lbl.length > (isZh ? 11 : 22) ? `${lbl.slice(0, isZh ? 10 : 20)}…` : lbl;
+      }),
       axisLine: { lineStyle: { color: '#e2e8f0' } },
       axisTick: { show: false },
       axisLabel: { color: '#334155', fontSize: isCompact ? 9.5 : 11, fontWeight: 500 },
     },
     series: [
       {
-        name: 'Male (HK$)',
+        name: isZh ? '男性（港元）' : 'Male (HK$)',
         type: 'bar',
         barMaxWidth: 10,
         itemStyle: { color: '#2563eb', borderRadius: [0, 3, 3, 0] },
         data: ordered.map((it) => it.male),
       },
       {
-        name: 'Female (HK$)',
+        name: isZh ? '女性（港元）' : 'Female (HK$)',
         type: 'bar',
         barMaxWidth: 10,
         itemStyle: { color: '#e11d48', borderRadius: [0, 3, 3, 0] },
         data: ordered.map((it) => it.female),
       },
       {
-        name: 'Overall (HK$)',
+        name: isZh ? '整體（港元）' : 'Overall (HK$)',
         type: 'bar',
         barMaxWidth: 10,
         itemStyle: { color: '#0f766e', borderRadius: [0, 3, 3, 0] },
@@ -222,6 +234,7 @@ export function WageIndustryCompareCard({
   fdhMode,
   onOpenDetail,
 }: WageIndustryCompareCardProps) {
+  const { isZh, t } = useI18n();
   const [view, setView] = useState<IndWageView>('spread');
   const [isCompact, setIsCompact] = useState(false);
 
@@ -272,6 +285,7 @@ export function WageIndustryCompareCard({
             latestYear: industrySpread.latestYear,
             isCompact,
             isModal: false,
+            isZh,
           })
         : buildMmeeOption({
             items: activeMmee.items,
@@ -279,10 +293,11 @@ export function WageIndustryCompareCard({
             fdhMode,
             isCompact,
             isModal: false,
+            isZh,
           });
     chartRef.current.setOption(opt, true);
     chartRef.current.resize();
-  }, [view, industrySpread, activeMmee, fdhMode, isCompact]);
+  }, [view, industrySpread, activeMmee, fdhMode, isCompact, isZh]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -313,6 +328,7 @@ export function WageIndustryCompareCard({
             latestYear: industrySpread.latestYear,
             isCompact: modalCompact,
             isModal: true,
+            isZh,
           })
         : buildMmeeOption({
             items: modalMmee.items,
@@ -320,10 +336,11 @@ export function WageIndustryCompareCard({
             fdhMode: modalFdh,
             isCompact: modalCompact,
             isModal: true,
+            isZh,
           });
     modalChartRef.current.setOption(opt, true);
     modalChartRef.current.resize();
-  }, [expanded, modalView, industrySpread, modalMmee, modalFdh, modalCompact]);
+  }, [expanded, modalView, industrySpread, modalMmee, modalFdh, modalCompact, isZh]);
 
   const handleDownloadCsv = () => {
     if (modalView === 'spread') {
@@ -344,7 +361,7 @@ export function WageIndustryCompareCard({
   const highestSpread = industrySpread.items[0];
   const lowestSpread = industrySpread.items[industrySpread.items.length - 1];
   const widestSpread = [...industrySpread.items].sort((a, b) => (b.p75 - b.p25) - (a.p75 - a.p25))[0];
-  const fdhLabel = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhLabel = fdhMode === 'excl' ? t('exclFdh') : t('inclFdh');
 
   if (!highestSpread) return null;
 
@@ -359,15 +376,25 @@ export function WageIndustryCompareCard({
                 onClick={onOpenDetail}
                 className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-emerald-700 sm:text-lg"
               >
-                <span>Employee Monthly Salaries Across Hong Kong Industries</span>
+                <span>
+                  {isZh
+                    ? '香港各行業僱員每月薪酬比較'
+                    : 'Employee Monthly Salaries Across Hong Kong Industries'}
+                </span>
                 <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-emerald-600" />
               </button>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200/80">
-                {view === 'spread' ? 'Excl. FDH by C&SD Survey Scope' : fdhLabel}
+                {view === 'spread'
+                  ? isZh
+                    ? '統計調查範圍不包括外傭'
+                    : 'Excl. FDH by C&SD Survey Scope'
+                  : fdhLabel}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Compare 25th / Median / 75th percentile monthly wages across 16 industries (AEHS {industrySpread.latestYear}) or Male vs. Female earnings by sector ({activeMmee.latestPeriod})
+              {isZh
+                ? `對比 16 個行業之第 25／中位數／第 75 百分位月薪（AEHS ${industrySpread.latestYear}）或按行業及性別劃分之就業收入（${activeMmee.latestPeriod}）`
+                : `Compare 25th / Median / 75th percentile monthly wages across 16 industries (AEHS ${industrySpread.latestYear}) or Male vs. Female earnings by sector (${activeMmee.latestPeriod})`}
             </p>
           </div>
 
@@ -375,8 +402,8 @@ export function WageIndustryCompareCard({
             <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
               {(
                 [
-                  { id: 'spread', label: 'Wage Range (P25/50/75)' },
-                  { id: 'mmee_sex', label: 'By Industry & Gender' },
+                  { id: 'spread', label: isZh ? '工資區間 (P25/50/75)' : 'Wage Range (P25/50/75)' },
+                  { id: 'mmee_sex', label: isZh ? '按行業與性別' : 'By Industry & Gender' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -398,8 +425,8 @@ export function WageIndustryCompareCard({
               type="button"
               onClick={handleOpenExpand}
               className="rounded-lg border border-slate-200/80 bg-white p-1.5 text-slate-500 shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50/70 hover:text-emerald-700"
-              aria-label="Enlarge Industry Salaries Comparison chart"
-              title="Enlarge chart"
+              aria-label={t('enlargeChart')}
+              title={t('enlargeChart')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -409,44 +436,54 @@ export function WageIndustryCompareCard({
         {/* 4 Summary Tiles */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl bg-emerald-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-emerald-700">Highest Median Sector</div>
+            <div className="text-[11px] font-medium text-emerald-700">
+              {isZh ? '最高中位數行業' : 'Highest Median Sector'}
+            </div>
             <div className="mt-0.5 truncate font-display text-sm font-extrabold text-emerald-900">
-              {highestSpread.name}
+              {getIndLabel(highestSpread.name, isZh)}
             </div>
             <div className="text-[10px] text-emerald-700/80">
-              Median {fmtHkd(highestSpread.median)} (P75 {fmtHkd(highestSpread.p75)})
+              {isZh ? '中位數' : 'Median'} {fmtHkd(highestSpread.median)} (P75 {fmtHkd(highestSpread.p75)})
             </div>
           </div>
           {lowestSpread && (
             <div className="rounded-xl bg-amber-50/80 px-3 py-2">
-              <div className="text-[11px] font-medium text-amber-800">Lowest Median Sector</div>
+              <div className="text-[11px] font-medium text-amber-800">
+                {isZh ? '最低中位數行業' : 'Lowest Median Sector'}
+              </div>
               <div className="mt-0.5 truncate font-display text-sm font-extrabold text-amber-950">
-                {lowestSpread.name}
+                {getIndLabel(lowestSpread.name, isZh)}
               </div>
               <div className="text-[10px] text-amber-800/80">
-                Median {fmtHkd(lowestSpread.median)} (P25 {fmtHkd(lowestSpread.p25)})
+                {isZh ? '中位數' : 'Median'} {fmtHkd(lowestSpread.median)} (P25 {fmtHkd(lowestSpread.p25)})
               </div>
             </div>
           )}
           {widestSpread && (
             <div className="rounded-xl bg-blue-50/70 px-3 py-2">
-              <div className="text-[11px] font-medium text-blue-700">Widest P25–P75 Spread</div>
+              <div className="text-[11px] font-medium text-blue-700">
+                {isZh ? 'P25–P75 差距最大' : 'Widest P25–P75 Spread'}
+              </div>
               <div className="mt-0.5 truncate font-display text-sm font-extrabold text-blue-900">
-                {widestSpread.name}
+                {getIndLabel(widestSpread.name, isZh)}
               </div>
               <div className="text-[10px] text-blue-700/80">
-                {fmtHkd(widestSpread.p75 - widestSpread.p25)} interquartile gap
+                {fmtHkd(widestSpread.p75 - widestSpread.p25)} {isZh ? '四分位間距' : 'interquartile gap'}
               </div>
             </div>
           )}
           <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Top / Bottom Median</div>
+            <div className="text-[11px] font-medium text-slate-500">
+              {isZh ? '最高／最低行業倍數' : 'Top / Bottom Median'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-slate-900">
               {lowestSpread && lowestSpread.median > 0
                 ? `${(highestSpread.median / lowestSpread.median).toFixed(2)}×`
                 : '—'}
             </div>
-            <div className="text-[10px] text-slate-500">Cross-industry pay dispersion</div>
+            <div className="text-[10px] text-slate-500">
+              {isZh ? '跨行業薪酬離散度' : 'Cross-industry pay dispersion'}
+            </div>
           </div>
         </div>
 
@@ -456,32 +493,46 @@ export function WageIndustryCompareCard({
           className={`mt-3 w-full cursor-zoom-in ${
             view === 'spread' ? 'h-[470px] sm:h-[510px]' : 'h-[360px] sm:h-[395px]'
           }`}
-          title="Click to enlarge chart"
+          title={t('clickToEnlarge')}
         />
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Database className="h-3 w-3 text-slate-400" />
-            <span>C&amp;SD API</span>
+            <span>{isZh ? '政府統計處 API' : 'C&SD API'}</span>
             <span>·</span>
             <span className="text-slate-500">
               {view === 'spread'
-                ? 'Annual Earnings & Hours Survey (Table 220-23015)'
-                : `General Household Survey (${fdhMode === 'excl' ? 'Table 210-06316A' : 'Table 210-06316'})`}
+                ? isZh
+                  ? '收入及工時按年統計調查（表 220-23015）'
+                  : 'Annual Earnings & Hours Survey (Table 220-23015)'
+                : isZh
+                  ? `綜合住戶統計調查（表 ${fdhMode === 'excl' ? '210-06316A' : '210-06316'}）`
+                  : `General Household Survey (${fdhMode === 'excl' ? 'Table 210-06316A' : 'Table 210-06316'})`}
             </span>
           </span>
           <span className="font-medium text-indigo-600">
             {view === 'spread'
-              ? `Latest: ${industrySpread.latestYear} · Annual Structural`
-              : `Latest: ${activeMmee.latestPeriod} · Fresh`}
+              ? isZh
+                ? `最新：${industrySpread.latestYear} · 年度結構數據`
+                : `Latest: ${industrySpread.latestYear} · Annual Structural`
+              : `${t('latestLabel')}: ${activeMmee.latestPeriod} · ${t('freshFresh')}`}
           </span>
         </div>
       </article>
 
       <ChartModalShell
         open={expanded}
-        title="Employee Monthly Salaries Across Hong Kong Industries"
-        subtitle="Compare P25 / Median / P75 monthly wage distributions (AEHS) and Gender-split median earnings across industries"
+        title={
+          isZh
+            ? '香港各行業僱員每月薪酬比較'
+            : 'Employee Monthly Salaries Across Hong Kong Industries'
+        }
+        subtitle={
+          isZh
+            ? '對比各行業第 25／中位數／第 75 百分位月薪分佈（AEHS）及男女收入中位數'
+            : 'Compare P25 / Median / P75 monthly wage distributions (AEHS) and Gender-split median earnings across industries'
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'HK Industry Monthly Salaries')}
@@ -499,7 +550,7 @@ export function WageIndustryCompareCard({
                       modalFdh === m ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                     }`}
                   >
-                    {m === 'excl' ? 'Excl. FDH' : 'Incl. FDH'}
+                    {m === 'excl' ? t('exclFdh') : t('inclFdh')}
                   </button>
                 ))}
               </div>
@@ -507,8 +558,8 @@ export function WageIndustryCompareCard({
             <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
               {(
                 [
-                  { id: 'spread', label: 'Wage Range (P25/50/75)' },
-                  { id: 'mmee_sex', label: 'By Industry & Gender' },
+                  { id: 'spread', label: isZh ? '工資區間 (P25/50/75)' : 'Wage Range (P25/50/75)' },
+                  { id: 'mmee_sex', label: isZh ? '按行業與性別' : 'By Industry & Gender' },
                 ] as const
               ).map((opt) => (
                 <button

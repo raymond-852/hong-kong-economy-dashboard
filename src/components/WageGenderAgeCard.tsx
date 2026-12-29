@@ -8,6 +8,7 @@ import type {
   Timeframe,
   WageFdhSplit,
 } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -29,10 +30,11 @@ function buildGenderTrendOption(params: {
   fdhMode: FdhFilterMode;
   isCompact: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { rows, fdhMode, isCompact, enableDataZoom } = params;
+  const { rows, fdhMode, isCompact, enableDataZoom, isZh } = params;
   const dates = rows.map((r) => r.date);
-  const fdhTag = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhTag = fdhMode === 'excl' ? (isZh ? '不包括外傭' : 'Excl. FDH') : isZh ? '包括外傭' : 'Incl. FDH';
 
   return {
     animationDuration: 320,
@@ -81,10 +83,10 @@ function buildGenderTrendOption(params: {
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         return [
           `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${r.date} (${fdhTag})</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}Male Median:</span><strong style="color:#ffffff">${fmtHkd(r.male)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}Overall Median:</span><strong style="color:#ffffff">${fmtHkd(r.total)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}Female Median:</span><strong style="color:#ffffff">${fmtHkd(r.female)}</strong></div>`,
-          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px"><span style="color:#cbd5e1">${dot('#f59e0b')}Male vs. Female Gap:</span><strong style="color:#fde68a">${r.gapPct.toFixed(1)}%</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}${isZh ? '男性中位數' : 'Male Median'}:</span><strong style="color:#ffffff">${fmtHkd(r.male)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}${isZh ? '整體中位數' : 'Overall Median'}:</span><strong style="color:#ffffff">${fmtHkd(r.total)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}${isZh ? '女性中位數' : 'Female Median'}:</span><strong style="color:#ffffff">${fmtHkd(r.female)}</strong></div>`,
+          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px"><span style="color:#cbd5e1">${dot('#f59e0b')}${isZh ? '男女薪酬差距' : 'Male vs. Female Gap'}:</span><strong style="color:#fde68a">${r.gapPct.toFixed(1)}%</strong></div>`,
         ].join('');
       },
     },
@@ -98,7 +100,7 @@ function buildGenderTrendOption(params: {
     yAxis: [
       {
         type: 'value',
-        name: 'HK$ / Month',
+        name: isZh ? '港元／月' : 'HK$ / Month',
         nameLocation: 'end',
         nameGap: 10,
         scale: true,
@@ -112,7 +114,7 @@ function buildGenderTrendOption(params: {
       },
       {
         type: 'value',
-        name: 'Gap %',
+        name: isZh ? '差距 %' : 'Gap %',
         nameLocation: 'end',
         nameGap: 10,
         min: 0,
@@ -124,7 +126,7 @@ function buildGenderTrendOption(params: {
     ],
     series: [
       {
-        name: 'Male Median (HK$)',
+        name: isZh ? '男性中位數（港元）' : 'Male Median (HK$)',
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -133,7 +135,7 @@ function buildGenderTrendOption(params: {
         data: rows.map((r) => r.male),
       },
       {
-        name: 'Overall Median (HK$)',
+        name: isZh ? '整體中位數（港元）' : 'Overall Median (HK$)',
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -142,7 +144,7 @@ function buildGenderTrendOption(params: {
         data: rows.map((r) => r.total),
       },
       {
-        name: 'Female Median (HK$)',
+        name: isZh ? '女性中位數（港元）' : 'Female Median (HK$)',
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -151,7 +153,7 @@ function buildGenderTrendOption(params: {
         data: rows.map((r) => r.female),
       },
       {
-        name: 'Gender Gap (%)',
+        name: isZh ? '性別薪酬差距 (%)' : 'Gender Gap (%)',
         type: 'line',
         yAxisIndex: 1,
         smooth: 0.2,
@@ -168,10 +170,11 @@ function buildAgeGroupOption(params: {
   snapshot: AgeEarningsSnapshot;
   fdhMode: FdhFilterMode;
   isCompact: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { snapshot, fdhMode, isCompact } = params;
+  const { snapshot, fdhMode, isCompact, isZh } = params;
   const groups = snapshot.groups;
-  const fdhTag = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhTag = fdhMode === 'excl' ? (isZh ? '不包括外傭' : 'Excl. FDH') : isZh ? '包括外傭' : 'Incl. FDH';
 
   return {
     animationDuration: 320,
@@ -206,24 +209,24 @@ function buildAgeGroupOption(params: {
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         const gap = g.male > 0 ? (((g.male - g.female) / g.male) * 100).toFixed(1) : '0.0';
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">Age ${g.ageGroup} · ${snapshot.latestPeriod} (${fdhTag})</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}Male Median:</span><strong style="color:#ffffff">${fmtHkd(g.male)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}Female Median:</span><strong style="color:#ffffff">${fmtHkd(g.female)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}Overall Median:</span><strong style="color:#6ee7b7">${fmtHkd(g.total)}</strong></div>`,
-          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">Male vs. Female Gap:</span><strong style="color:#fde68a">${gap}%</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${isZh ? `${g.ageGroup} 歲` : `Age ${g.ageGroup}`} · ${snapshot.latestPeriod} (${fdhTag})</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}${isZh ? '男性中位數' : 'Male Median'}:</span><strong style="color:#ffffff">${fmtHkd(g.male)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}${isZh ? '女性中位數' : 'Female Median'}:</span><strong style="color:#ffffff">${fmtHkd(g.female)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}${isZh ? '整體中位數' : 'Overall Median'}:</span><strong style="color:#6ee7b7">${fmtHkd(g.total)}</strong></div>`,
+          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">${isZh ? '男女薪酬差距' : 'Male vs. Female Gap'}:</span><strong style="color:#fde68a">${gap}%</strong></div>`,
         ].join('');
       },
     },
     xAxis: {
       type: 'category',
-      data: groups.map((g) => `Age ${g.ageGroup}`),
+      data: groups.map((g) => (isZh ? `${g.ageGroup}歲` : `Age ${g.ageGroup}`)),
       axisLine: { lineStyle: { color: '#e2e8f0' } },
       axisTick: { show: false },
       axisLabel: { color: '#334155', fontSize: isCompact ? 10 : 11, fontWeight: 600 },
     },
     yAxis: {
       type: 'value',
-      name: 'HK$ / Month',
+      name: isZh ? '港元／月' : 'HK$ / Month',
       nameLocation: 'end',
       nameGap: 10,
       nameTextStyle: { align: 'left', color: '#475569', fontSize: 11, fontWeight: 600 },
@@ -236,21 +239,21 @@ function buildAgeGroupOption(params: {
     },
     series: [
       {
-        name: 'Male Median (HK$)',
+        name: isZh ? '男性中位數（港元）' : 'Male Median (HK$)',
         type: 'bar',
         barMaxWidth: 26,
         itemStyle: { color: '#2563eb', borderRadius: [4, 4, 0, 0] },
         data: groups.map((g) => g.male),
       },
       {
-        name: 'Female Median (HK$)',
+        name: isZh ? '女性中位數（港元）' : 'Female Median (HK$)',
         type: 'bar',
         barMaxWidth: 26,
         itemStyle: { color: '#e11d48', borderRadius: [4, 4, 0, 0] },
         data: groups.map((g) => g.female),
       },
       {
-        name: 'Overall Median (HK$)',
+        name: isZh ? '整體中位數（港元）' : 'Overall Median (HK$)',
         type: 'line',
         smooth: 0.25,
         symbol: 'circle',
@@ -278,6 +281,7 @@ export function WageGenderAgeCard({
   timeframe,
   onOpenDetail,
 }: WageGenderAgeCardProps) {
+  const { isZh, t } = useI18n();
   const [view, setView] = useState<GenderAgeView>('age_gender');
   const [isCompact, setIsCompact] = useState(false);
 
@@ -339,10 +343,10 @@ export function WageGenderAgeCard({
     chartRef.current.clear();
     const opt =
       view === 'gender_trend'
-        ? buildGenderTrendOption({ rows: visibleGender, fdhMode, isCompact, enableDataZoom: false })
-        : buildAgeGroupOption({ snapshot: activeAge, fdhMode, isCompact });
+        ? buildGenderTrendOption({ rows: visibleGender, fdhMode, isCompact, enableDataZoom: false, isZh })
+        : buildAgeGroupOption({ snapshot: activeAge, fdhMode, isCompact, isZh });
     chartRef.current.setOption(opt, true);
-  }, [view, visibleGender, activeAge, fdhMode, isCompact]);
+  }, [view, visibleGender, activeAge, fdhMode, isCompact, isZh]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -373,10 +377,11 @@ export function WageGenderAgeCard({
             fdhMode: modalFdh,
             isCompact: modalCompact,
             enableDataZoom: true,
+            isZh,
           })
-        : buildAgeGroupOption({ snapshot: modalAge, fdhMode: modalFdh, isCompact: modalCompact });
+        : buildAgeGroupOption({ snapshot: modalAge, fdhMode: modalFdh, isCompact: modalCompact, isZh });
     modalChartRef.current.setOption(opt, true);
-  }, [expanded, modalView, modalGender, modalAge, modalFdh, modalCompact]);
+  }, [expanded, modalView, modalGender, modalAge, modalFdh, modalCompact, isZh]);
 
   const handleDownloadCsv = () => {
     if (modalView === 'gender_trend') {
@@ -395,7 +400,7 @@ export function WageGenderAgeCard({
   };
 
   if (!latestG) return null;
-  const fdhLabel = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhLabel = fdhMode === 'excl' ? t('exclFdh') : t('inclFdh');
 
   return (
     <>
@@ -408,7 +413,11 @@ export function WageGenderAgeCard({
                 onClick={onOpenDetail}
                 className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-blue-700 sm:text-lg"
               >
-                <span>Monthly Employment Earnings by Gender &amp; Age Group</span>
+                <span>
+                  {isZh
+                    ? '按性別及年齡組別劃分每月就業收入'
+                    : 'Monthly Employment Earnings by Gender & Age Group'}
+                </span>
                 <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-blue-600" />
               </button>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
@@ -416,7 +425,9 @@ export function WageGenderAgeCard({
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Compares Male vs. Female median monthly earnings across career age brackets and over time (toggle Excl./Incl. FDH above to see the FDH impact on female medians)
+              {isZh
+                ? '比較男女於不同職涯年齡層及歷年的每月就業收入中位數（切換上方外傭篩選可觀察外傭對女性收入中位數之影響）'
+                : 'Compares Male vs. Female median monthly earnings across career age brackets and over time (toggle Excl./Incl. FDH above to see the FDH impact on female medians)'}
             </p>
           </div>
 
@@ -424,8 +435,8 @@ export function WageGenderAgeCard({
             <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
               {(
                 [
-                  { id: 'age_gender', label: 'By Age & Gender' },
-                  { id: 'gender_trend', label: 'Gender Trend' },
+                  { id: 'age_gender', label: isZh ? '按年齡與性別' : 'By Age & Gender' },
+                  { id: 'gender_trend', label: isZh ? '性別走勢' : 'Gender Trend' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -447,8 +458,8 @@ export function WageGenderAgeCard({
               type="button"
               onClick={handleOpenExpand}
               className="rounded-lg border border-slate-200/80 bg-white p-1.5 text-slate-500 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700"
-              aria-label="Enlarge Earnings by Gender and Age chart"
-              title="Enlarge chart"
+              aria-label={t('enlargeChart')}
+              title={t('enlargeChart')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -458,36 +469,44 @@ export function WageGenderAgeCard({
         {/* 4 Summary Tiles */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl bg-blue-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-blue-700">Male Median ({latestG.date})</div>
+            <div className="text-[11px] font-medium text-blue-700">
+              {isZh ? `男性中位數 (${latestG.date})` : `Male Median (${latestG.date})`}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-blue-900">
               {fmtHkd(latestG.male)}
             </div>
             <div className="text-[10px] text-blue-700/80">{fdhLabel}</div>
           </div>
           <div className="rounded-xl bg-rose-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-rose-700">Female Median ({latestG.date})</div>
+            <div className="text-[11px] font-medium text-rose-700">
+              {isZh ? `女性中位數 (${latestG.date})` : `Female Median (${latestG.date})`}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-rose-900">
               {fmtHkd(latestG.female)}
             </div>
             <div className="text-[10px] text-rose-700/80">{fdhLabel}</div>
           </div>
           <div className="rounded-xl bg-amber-50/80 px-3 py-2">
-            <div className="text-[11px] font-medium text-amber-800">Gender Pay Gap</div>
+            <div className="text-[11px] font-medium text-amber-800">
+              {isZh ? '性別薪酬差距' : 'Gender Pay Gap'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-amber-950">
               {latestG.gapPct.toFixed(1)}%
             </div>
             <div className="text-[10px] text-amber-800/80">
-              (Male − Female) / Male
+              {isZh ? '（男 − 女）÷ 男' : '(Male − Female) / Male'}
             </div>
           </div>
           {peakAge && (
             <div className="rounded-xl bg-teal-50/70 px-3 py-2">
-              <div className="text-[11px] font-medium text-teal-700">Peak Earning Cohort</div>
+              <div className="text-[11px] font-medium text-teal-700">
+                {isZh ? '最高收入年齡層' : 'Peak Earning Cohort'}
+              </div>
               <div className="mt-0.5 font-display text-base font-extrabold text-teal-900">
-                Age {peakAge.ageGroup}
+                {isZh ? `${peakAge.ageGroup} 歲` : `Age ${peakAge.ageGroup}`}
               </div>
               <div className="text-[10px] text-teal-700/80">
-                Overall {fmtHkd(peakAge.total)}
+                {isZh ? '整體' : 'Overall'} {fmtHkd(peakAge.total)}
               </div>
             </div>
           )}
@@ -497,26 +516,38 @@ export function WageGenderAgeCard({
           ref={containerRef}
           onClick={handleOpenExpand}
           className="mt-3 h-[285px] w-full cursor-zoom-in sm:h-[315px]"
-          title="Click to enlarge chart"
+          title={t('clickToEnlarge')}
         />
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Database className="h-3 w-3 text-slate-400" />
-            <span>C&amp;SD API</span>
+            <span>{isZh ? '政府統計處 API' : 'C&SD API'}</span>
             <span>·</span>
             <span className="text-slate-500">
-              General Household Survey ({fdhMode === 'excl' ? 'Table 210-06314A' : 'Table 210-06314'})
+              {isZh
+                ? `綜合住戶統計調查（表 ${fdhMode === 'excl' ? '210-06314A' : '210-06314'}）`
+                : `General Household Survey (${fdhMode === 'excl' ? 'Table 210-06314A' : 'Table 210-06314'})`}
             </span>
           </span>
-          <span className="font-medium text-emerald-600">Latest: {latestG.date} · Fresh</span>
+          <span className="font-medium text-emerald-600">
+            {t('latestLabel')}: {latestG.date} · {t('freshFresh')}
+          </span>
         </div>
       </article>
 
       <ChartModalShell
         open={expanded}
-        title="Monthly Employment Earnings by Gender & Age Group"
-        subtitle="Median monthly employment earnings (HK$) by sex and age bracket"
+        title={
+          isZh
+            ? '按性別及年齡組別劃分每月就業收入'
+            : 'Monthly Employment Earnings by Gender & Age Group'
+        }
+        subtitle={
+          isZh
+            ? '按性別及年齡組別劃分每月就業收入中位數（港元）'
+            : 'Median monthly employment earnings (HK$) by sex and age bracket'
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'HK Earnings by Gender and Age')}
@@ -533,15 +564,15 @@ export function WageGenderAgeCard({
                     modalFdh === m ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                   }`}
                 >
-                  {m === 'excl' ? 'Excl. FDH' : 'Incl. FDH'}
+                  {m === 'excl' ? t('exclFdh') : t('inclFdh')}
                 </button>
               ))}
             </div>
             <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
               {(
                 [
-                  { id: 'age_gender', label: 'By Age & Gender' },
-                  { id: 'gender_trend', label: 'Gender Trend' },
+                  { id: 'age_gender', label: isZh ? '按年齡與性別' : 'By Age & Gender' },
+                  { id: 'gender_trend', label: isZh ? '性別走勢' : 'Gender Trend' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -567,7 +598,7 @@ export function WageGenderAgeCard({
                       modalTf === tf ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                     }`}
                   >
-                    {tf === 'ALL' ? 'All' : tf}
+                    {tf === 'ALL' ? t('rangeAll') : tf}
                   </button>
                 ))}
               </div>

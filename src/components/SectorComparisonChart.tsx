@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Info, Maximize2 } from 'lucide-react';
 import type { Scorecard, SeriesItem } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { getStatusStyles } from '../utils/format';
 import { computeSectorScoreBreakdown } from '../utils/scoring';
@@ -10,7 +11,9 @@ import { ChartModalShell } from './ChartModalShell';
 function buildComparisonOption(
   sorted: Scorecard[],
   series: SeriesItem[],
-  isCompact: boolean
+  isCompact: boolean,
+  isZh: boolean,
+  localizeStatus: (s: 'Expanding' | 'Stable' | 'Contracting') => string
 ): echarts.EChartsOption {
   return {
     animationDuration: 350,
@@ -45,19 +48,23 @@ function buildComparisonOption(
             return `<div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#e2e8f0"><span>${shortTitle}</span><span style="font-family:monospace;color:#ffffff">${sign}${c.clampedValue.toFixed(1)} × ${c.weight.toFixed(1)}</span></div>`;
           })
           .join('');
+        const scoreLbl = isZh ? '綜合評分' : 'Composite Score';
+        const hintLbl = isZh
+          ? '點擊 ⓘ 查看完整公式及權重 · 點擊條柱進入板塊'
+          : 'Click ⓘ for full formula &amp; weights · Click bar to open tab';
         return [
           `<div style="font-weight:700;margin-bottom:4px;color:#ffffff">${sc.name}</div>`,
-          `<div style="color:#e2e8f0">Composite Score: <strong style="color:#ffffff">${sc.prospectScore >= 0 ? '+' : ''}${sc.prospectScore.toFixed(1)}</strong> (${sc.status}) · Σw = ${bd.totalWeight.toFixed(1)}</div>`,
+          `<div style="color:#e2e8f0">${scoreLbl}: <strong style="color:#ffffff">${sc.prospectScore >= 0 ? '+' : ''}${sc.prospectScore.toFixed(1)}</strong> (${localizeStatus(sc.status)}) · Σw = ${bd.totalWeight.toFixed(1)}</div>`,
           contribHtml
             ? `<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.25)">${contribHtml}</div>`
             : '',
-          `<div style="margin-top:4px;color:#94a3b8;font-size:10.5px">Click ⓘ for full formula &amp; weights · Click bar to open tab</div>`,
+          `<div style="margin-top:4px;color:#94a3b8;font-size:10.5px">${hintLbl}</div>`,
         ].join('');
       },
     },
     xAxis: {
       type: 'value',
-      name: 'Momentum Score',
+      name: isZh ? '動能評分' : 'Momentum Score',
       nameLocation: 'middle',
       nameGap: 18,
       nameTextStyle: { color: '#64748b', fontSize: 11 },
@@ -77,7 +84,7 @@ function buildComparisonOption(
     },
     series: [
       {
-        name: 'Composite Momentum',
+        name: isZh ? '綜合動能' : 'Composite Momentum',
         type: 'bar',
         barMaxWidth: 24,
         cursor: 'pointer',
@@ -117,6 +124,7 @@ export function SectorComparisonChart({
   onSelectIndustry,
   onOpenMethodology,
 }: SectorComparisonChartProps) {
+  const { isZh, t, localizeStatus } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const modalContainerRef = useRef<HTMLDivElement | null>(null);
@@ -153,14 +161,14 @@ export function SectorComparisonChart({
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
-    chart.setOption(buildComparisonOption(sorted, series, isCompact), true);
+    chart.setOption(buildComparisonOption(sorted, series, isCompact, isZh, localizeStatus), true);
     chart.off('click');
     chart.on('click', (params: { dataIndex?: number }) => {
       if (params.dataIndex !== undefined && sorted[params.dataIndex]) {
         onSelectIndustry(sorted[params.dataIndex].industryId);
       }
     });
-  }, [sorted, series, isCompact, onSelectIndustry]);
+  }, [sorted, series, isCompact, isZh, localizeStatus, onSelectIndustry]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -186,7 +194,7 @@ export function SectorComparisonChart({
   useEffect(() => {
     const chart = modalChartRef.current;
     if (!expanded || !chart) return;
-    chart.setOption(buildComparisonOption(sorted, series, modalCompact), true);
+    chart.setOption(buildComparisonOption(sorted, series, modalCompact, isZh, localizeStatus), true);
     chart.off('click');
     chart.on('click', (params: { dataIndex?: number }) => {
       if (params.dataIndex !== undefined && sorted[params.dataIndex]) {
@@ -194,7 +202,7 @@ export function SectorComparisonChart({
         onSelectIndustry(sorted[params.dataIndex].industryId);
       }
     });
-  }, [expanded, sorted, series, modalCompact, onSelectIndustry]);
+  }, [expanded, sorted, series, modalCompact, isZh, localizeStatus, onSelectIndustry]);
 
   const handleDownloadCsv = () => {
     const headers = ['sector', 'status', 'composite_score', 'primary_kpi', 'takeaway'];
@@ -202,7 +210,7 @@ export function SectorComparisonChart({
       .reverse()
       .map((s) => [
         s.name,
-        s.status,
+        localizeStatus(s.status),
         s.prospectScore,
         s.primaryKpi ? `${s.primaryKpi.label}: ${s.primaryKpi.value} ${s.primaryKpi.unit}` : '',
         s.takeaway,
@@ -220,29 +228,27 @@ export function SectorComparisonChart({
               onClick={onOpenMethodology}
               className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-blue-700 sm:text-lg"
             >
-              <span>Cross-Sector Business Prospect Momentum</span>
+              <span>{t('comparisonTitle')}</span>
               <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-blue-600" />
             </button>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Weighted directional YoY composite score clamped to [-25, +25] per indicator · Click any bar to explore sector
-            </p>
+            <p className="mt-0.5 text-xs text-slate-500">{t('comparisonSubtitle')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
             <span className="inline-flex items-center gap-1.5 text-emerald-700">
-              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Expanding (≥+2.0)
+              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> {t('expandingLegend')}
             </span>
             <span className="inline-flex items-center gap-1.5 text-amber-700">
-              <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> Stable
+              <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> {t('stableLegend')}
             </span>
             <span className="inline-flex items-center gap-1.5 text-rose-700">
-              <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> Contracting (≤-2.0)
+              <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> {t('contractingLegend')}
             </span>
             <button
               type="button"
               onClick={() => setExpanded(true)}
               className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-              aria-label="Enlarge Cross-Sector Business Prospect Momentum"
-              title="Enlarge chart"
+              aria-label={t('enlargeChart')}
+              title={t('enlargeChart')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -254,8 +260,8 @@ export function SectorComparisonChart({
 
       <ChartModalShell
         open={expanded}
-        title="Cross-Sector Business Prospect Momentum"
-        subtitle="Weighted directional YoY composite score across all 11 Hong Kong sectors · Click any bar to open that sector"
+        title={t('comparisonTitle')}
+        subtitle={t('comparisonSubtitle')}
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenMethodology}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'cross-sector-momentum')}
@@ -263,13 +269,14 @@ export function SectorComparisonChart({
       >
         <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
           <span className="inline-flex items-center gap-1.5 text-emerald-700">
-            <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Expanding (≥+2.0)
+            <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> {t('expandingLegend')}
           </span>
           <span className="inline-flex items-center gap-1.5 text-amber-700">
-            <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> Stable (-2.0 to +2.0)
+            <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />{' '}
+            {isZh ? '平穩（−2.0 至 +2.0）' : 'Stable (-2.0 to +2.0)'}
           </span>
           <span className="inline-flex items-center gap-1.5 text-rose-700">
-            <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> Contracting (≤-2.0)
+            <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> {t('contractingLegend')}
           </span>
         </div>
 

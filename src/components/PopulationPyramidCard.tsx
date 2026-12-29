@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Info, Maximize2 } from 'lucide-react';
 import type { PopulationPyramidData, PyramidYearSnapshot } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -18,6 +19,7 @@ function buildPyramidOption(params: {
   isCompact: boolean;
   fixedBoundM: number;
   fixedBoundPct: number;
+  isZh: boolean;
 }): echarts.EChartsOption {
   const {
     snapshot,
@@ -29,8 +31,11 @@ function buildPyramidOption(params: {
     isCompact,
     fixedBoundM,
     fixedBoundPct,
+    isZh,
   } = params;
 
+  const maleLbl = isZh ? '男性' : 'Male';
+  const femaleLbl = isZh ? '女性' : 'Female';
   const ageLabels = snapshot.brackets.map((b) => b.ageGroup);
   const maleVals = snapshot.brackets.map((b) => (unit === 'millions' ? -b.maleM : -b.malePct));
   const femaleVals = snapshot.brackets.map((b) => (unit === 'millions' ? b.femaleM : b.femalePct));
@@ -55,7 +60,7 @@ function buildPyramidOption(params: {
 
   const seriesList: echarts.SeriesOption[] = [
     {
-      name: `Male (${selectedYear})`,
+      name: `${maleLbl} (${selectedYear})`,
       type: 'bar',
       stack: 'current',
       barMaxWidth: isCompact ? 12 : 18,
@@ -63,7 +68,7 @@ function buildPyramidOption(params: {
       data: maleVals,
     },
     {
-      name: `Female (${selectedYear})`,
+      name: `${femaleLbl} (${selectedYear})`,
       type: 'bar',
       stack: 'current',
       barMaxWidth: isCompact ? 12 : 18,
@@ -75,7 +80,7 @@ function buildPyramidOption(params: {
   if (showCompare) {
     seriesList.push(
       {
-        name: `Male (${baselineYear})`,
+        name: `${maleLbl} (${baselineYear})`,
         type: 'line',
         symbol: 'none',
         smooth: 0.25,
@@ -84,7 +89,7 @@ function buildPyramidOption(params: {
         z: 5,
       },
       {
-        name: `Female (${baselineYear})`,
+        name: `${femaleLbl} (${baselineYear})`,
         type: 'line',
         symbol: 'none',
         smooth: 0.25,
@@ -127,13 +132,13 @@ function buildPyramidOption(params: {
         const totPct = (b.malePct + b.femalePct).toFixed(1);
         const baseB = showCompare ? baselineSnapshot!.brackets[first.dataIndex] : null;
         const compareLine = baseB
-          ? `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.25);color:#cbd5e1;font-size:11px">${baselineYear}: M ${(baseB.maleM * 1000).toFixed(0)}k (${baseB.malePct}%) · F ${(baseB.femaleM * 1000).toFixed(0)}k (${baseB.femalePct}%)</div>`
+          ? `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.25);color:#cbd5e1;font-size:11px">${baselineYear}: ${isZh ? '男' : 'M'} ${(baseB.maleM * 1000).toFixed(0)}k (${baseB.malePct}%) · ${isZh ? '女' : 'F'} ${(baseB.femaleM * 1000).toFixed(0)}k (${baseB.femalePct}%)</div>`
           : '';
         return [
-          `<div style="font-weight:700;margin-bottom:4px">Age ${b.ageGroup} (${selectedYear})</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:#60a5fa">Male:</span><strong>${(b.maleM * 1000).toFixed(1)}k (${b.malePct}%)</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:#fb7185">Female:</span><strong>${(b.femaleM * 1000).toFixed(1)}k (${b.femalePct}%)</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:14px;margin-top:2px"><span>Group Total:</span><strong>${totK} (${totPct}%)</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:4px">${isZh ? `${b.ageGroup} 歲（${selectedYear}年）` : `Age ${b.ageGroup} (${selectedYear})`}</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:#60a5fa">${maleLbl}:</span><strong>${(b.maleM * 1000).toFixed(1)}k (${b.malePct}%)</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:#fb7185">${femaleLbl}:</span><strong>${(b.femaleM * 1000).toFixed(1)}k (${b.femalePct}%)</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:14px;margin-top:2px"><span>${isZh ? '組別合計' : 'Group Total'}:</span><strong>${totK} (${totPct}%)</strong></div>`,
           compareLine,
         ].join('');
       },
@@ -177,6 +182,7 @@ interface PopulationPyramidCardProps {
 }
 
 export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidCardProps) {
+  const { isZh, t, localizeOrigin, localizeSourceName } = useI18n();
   const baselineYear = data.years[0];
   const hasExclFdh = Boolean(data.byYearExclFdh && Object.keys(data.byYearExclFdh).length > 0);
 
@@ -272,6 +278,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
         isCompact,
         fixedBoundM,
         fixedBoundPct,
+        isZh,
       }),
       true
     );
@@ -285,6 +292,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
     isCompact,
     fixedBoundM,
     fixedBoundPct,
+    isZh,
   ]);
 
   useEffect(() => {
@@ -321,6 +329,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
         isCompact: modalCompact,
         fixedBoundM,
         fixedBoundPct,
+        isZh,
       }),
       true
     );
@@ -335,6 +344,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
     modalCompact,
     fixedBoundM,
     fixedBoundPct,
+    isZh,
   ]);
 
   const handleDownloadCsv = () => {
@@ -359,49 +369,64 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
 
   if (!snapshot) return null;
 
-  const activeSourceLabel =
-    fdhMode === 'excl' && data.exclFdhSourceName ? data.exclFdhSourceName : data.sourceName;
+  const activeSourceLabel = localizeSourceName(
+    fdhMode === 'excl' && data.exclFdhSourceName ? data.exclFdhSourceName : data.sourceName
+  );
 
   const renderKpiStrip = (snap: PyramidYearSnapshot, yr: string) => (
     <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
       <div className="rounded-xl bg-blue-50/70 px-3 py-2.5 ring-1 ring-inset ring-blue-100">
-        <div className="text-[11px] font-semibold text-blue-700">Male ({yr})</div>
+        <div className="text-[11px] font-semibold text-blue-700">
+          {isZh ? `男性 (${yr})` : `Male (${yr})`}
+        </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-blue-950">
           {snap.maleTotalM.toFixed(2)}M
         </div>
-        <div className="text-[11px] font-medium text-blue-700">{snap.maleSharePct}% of total</div>
+        <div className="text-[11px] font-medium text-blue-700">
+          {isZh ? `佔總人口 ${snap.maleSharePct}%` : `${snap.maleSharePct}% of total`}
+        </div>
       </div>
 
       <div className="rounded-xl bg-rose-50/70 px-3 py-2.5 ring-1 ring-inset ring-rose-100">
-        <div className="text-[11px] font-semibold text-rose-700">Female ({yr})</div>
+        <div className="text-[11px] font-semibold text-rose-700">
+          {isZh ? `女性 (${yr})` : `Female (${yr})`}
+        </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-rose-950">
           {snap.femaleTotalM.toFixed(2)}M
         </div>
-        <div className="text-[11px] font-medium text-rose-700">{snap.femaleSharePct}% of total</div>
+        <div className="text-[11px] font-medium text-rose-700">
+          {isZh ? `佔總人口 ${snap.femaleSharePct}%` : `${snap.femaleSharePct}% of total`}
+        </div>
       </div>
 
       <div className="rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-200/80">
-        <div className="text-[11px] font-semibold text-slate-600">Youth (0–14)</div>
+        <div className="text-[11px] font-semibold text-slate-600">
+          {isZh ? '青少年 (0–14歲)' : 'Youth (0–14)'}
+        </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-slate-900">
           {snap.youthPct}%
         </div>
-        <div className="text-[11px] text-slate-500">Future workforce</div>
+        <div className="text-[11px] text-slate-500">{isZh ? '未來勞動力' : 'Future workforce'}</div>
       </div>
 
       <div className="rounded-xl bg-teal-50/70 px-3 py-2.5 ring-1 ring-inset ring-teal-200/70">
-        <div className="text-[11px] font-semibold text-teal-700">Working-Age (15–64)</div>
+        <div className="text-[11px] font-semibold text-teal-700">
+          {isZh ? '適齡工作人口 (15–64歲)' : 'Working-Age (15–64)'}
+        </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-teal-950">
           {snap.workingAgePct}%
         </div>
-        <div className="text-[11px] text-teal-700">Core labour pool</div>
+        <div className="text-[11px] text-teal-700">{isZh ? '核心勞動人口' : 'Core labour pool'}</div>
       </div>
 
       <div className="col-span-2 rounded-xl bg-amber-50/80 px-3 py-2.5 ring-1 ring-inset ring-amber-200/80 sm:col-span-1">
-        <div className="text-[11px] font-semibold text-amber-800">Seniors (65+)</div>
+        <div className="text-[11px] font-semibold text-amber-800">
+          {isZh ? '長者 (65歲及以上)' : 'Seniors (65+)'}
+        </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-amber-950">
           {snap.seniorPct}%
         </div>
-        <div className="text-[11px] text-amber-800">Silver economy share</div>
+        <div className="text-[11px] text-amber-800">{isZh ? '銀髮經濟佔比' : 'Silver economy share'}</div>
       </div>
     </div>
   );
@@ -417,12 +442,25 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
               onClick={onOpenDetail}
               className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-teal-700 sm:text-lg"
             >
-              <span>Hong Kong Population Pyramid ({selectedYear} Mid-Year)</span>
+              <span>
+                {isZh
+                  ? `香港人口金字塔（${selectedYear} 年中）`
+                  : `Hong Kong Population Pyramid (${selectedYear} Mid-Year)`}
+              </span>
               <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-teal-600" />
             </button>
             <p className="mt-0.5 text-xs text-slate-500">
-              5-year age &amp; sex structure (Total: <strong>{snapshot.totalM.toFixed(2)}M</strong>,{' '}
-              <strong>{fdhMode === 'excl' ? 'Excl. Foreign Domestic Helpers' : 'Incl. Foreign Domestic Helpers'}</strong>) · Compare against {baselineYear} baseline
+              {isZh ? (
+                <>
+                  按 5 歲年齡組及性別劃分（總人口：<strong>{snapshot.totalM.toFixed(2)} 百萬</strong>，
+                  <strong>{fdhMode === 'excl' ? '不包括外籍家庭傭工' : '包括外籍家庭傭工'}</strong>）· 與 {baselineYear} 年基準對比
+                </>
+              ) : (
+                <>
+                  5-year age &amp; sex structure (Total: <strong>{snapshot.totalM.toFixed(2)}M</strong>,{' '}
+                  <strong>{fdhMode === 'excl' ? 'Excl. Foreign Domestic Helpers' : 'Incl. Foreign Domestic Helpers'}</strong>) · Compare against {baselineYear} baseline
+                </>
+              )}
             </p>
           </div>
 
@@ -432,7 +470,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
               <div
                 className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold"
                 role="group"
-                aria-label="Foreign domestic helpers filter"
+                aria-label={t('fdhFilterLabel')}
               >
                 <button
                   type="button"
@@ -441,7 +479,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                     fdhMode === 'incl' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Incl. FDH
+                  {t('inclFdh')}
                 </button>
                 <button
                   type="button"
@@ -450,7 +488,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                     fdhMode === 'excl' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Excl. FDH
+                  {t('exclFdh')}
                 </button>
               </div>
             )}
@@ -463,7 +501,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                   unit === 'millions' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Millions
+                {isZh ? '百萬人' : 'Millions'}
               </button>
               <button
                 type="button"
@@ -472,7 +510,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                   unit === 'percent' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                % Share
+                {isZh ? '佔比 %' : '% Share'}
               </button>
             </div>
 
@@ -485,15 +523,17 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              Overlay {baselineYear}: {compareBaseline ? 'ON' : 'OFF'}
+              {isZh
+                ? `疊加 ${baselineYear} 年：${compareBaseline ? '開' : '關'}`
+                : `Overlay ${baselineYear}: ${compareBaseline ? 'ON' : 'OFF'}`}
             </button>
 
             <button
               type="button"
               onClick={handleOpenExpand}
               className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
-              aria-label="Enlarge Hong Kong Population Pyramid"
-              title="Enlarge chart"
+              aria-label={t('enlargeChart')}
+              title={t('enlargeChart')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -503,7 +543,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
         {/* Year Selector Pills */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Snapshot Year:
+            {isZh ? '年份快照：' : 'Snapshot Year:'}
           </span>
           {data.years.map((yr) => (
             <button
@@ -528,13 +568,15 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
           <div className="flex items-center gap-1.5">
             <Database className="h-3.5 w-3.5 text-slate-400" />
-            <span className="font-semibold text-slate-600">{data.origin}</span>
+            <span className="font-semibold text-slate-600">{localizeOrigin(data.origin)}</span>
             <span className="text-slate-300">•</span>
             <span>{activeSourceLabel}</span>
           </div>
           <span className="inline-flex items-center gap-1 font-semibold text-indigo-700">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-            Annual Structural · Latest: {data.latestYear}
+            {isZh
+              ? `年度結構數據 · 最新：${data.latestYear}`
+              : `Annual Structural · Latest: ${data.latestYear}`}
           </span>
         </div>
       </section>
@@ -542,10 +584,20 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
       {/* Enlarged Pop-up Modal */}
       <ChartModalShell
         open={expanded}
-        title={`Hong Kong Population Pyramid (${modalYear} Mid-Year)`}
-        subtitle={`5-year age & sex structure (Total: ${modalSnapshot?.totalM.toFixed(2) ?? '—'}M · ${
-          modalFdhMode === 'excl' ? 'Excl. Foreign Domestic Helpers' : 'Incl. Foreign Domestic Helpers'
-        }) · Baseline comparison against ${baselineYear}`}
+        title={
+          isZh
+            ? `香港人口金字塔（${modalYear} 年中）`
+            : `Hong Kong Population Pyramid (${modalYear} Mid-Year)`
+        }
+        subtitle={
+          isZh
+            ? `5 歲年齡及性別分佈（總人口：${modalSnapshot?.totalM.toFixed(2) ?? '—'}M · ${
+                modalFdhMode === 'excl' ? '不包括外籍家庭傭工' : '包括外籍家庭傭工'
+              }）· 對比 ${baselineYear} 年基準`
+            : `5-year age & sex structure (Total: ${modalSnapshot?.totalM.toFixed(2) ?? '—'}M · ${
+                modalFdhMode === 'excl' ? 'Excl. Foreign Domestic Helpers' : 'Incl. Foreign Domestic Helpers'
+              }) · Baseline comparison against ${baselineYear}`
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() =>
@@ -558,7 +610,9 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
       >
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/90 p-3 ring-1 ring-inset ring-slate-200/70">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Year:</span>
+            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {isZh ? '年份：' : 'Year:'}
+            </span>
             {data.years.map((yr) => (
               <button
                 key={yr}
@@ -583,7 +637,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                     modalFdhMode === 'incl' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                   }`}
                 >
-                  Incl. FDH
+                  {t('inclFdh')}
                 </button>
                 <button
                   type="button"
@@ -592,7 +646,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                     modalFdhMode === 'excl' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600'
                   }`}
                 >
-                  Excl. FDH
+                  {t('exclFdh')}
                 </button>
               </div>
             )}
@@ -605,7 +659,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                   modalUnit === 'millions' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                 }`}
               >
-                Millions
+                {isZh ? '百萬人' : 'Millions'}
               </button>
               <button
                 type="button"
@@ -614,7 +668,7 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                   modalUnit === 'percent' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                 }`}
               >
-                % Share
+                {isZh ? '佔比 %' : '% Share'}
               </button>
             </div>
 
@@ -627,7 +681,9 @@ export function PopulationPyramidCard({ data, onOpenDetail }: PopulationPyramidC
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              Overlay {baselineYear}: {modalCompare ? 'ON' : 'OFF'}
+              {isZh
+                ? `疊加 ${baselineYear} 年：${modalCompare ? '開' : '關'}`
+                : `Overlay ${baselineYear}: ${modalCompare ? 'ON' : 'OFF'}`}
             </button>
           </div>
         </div>

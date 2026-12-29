@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Info, Maximize2 } from 'lucide-react';
 import type { PopulationProjectionData } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -12,16 +13,15 @@ function buildProjectionOption(params: {
   view: ProjectionView;
   isCompact: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { data, view, isCompact, enableDataZoom } = params;
+  const { data, view, isCompact, enableDataZoom, isZh } = params;
   const rows = data.rows;
   const years = rows.map((r) => r.year);
   const lastActualIdx = rows.findIndex((r) => r.year === data.lastActualYear);
   const firstProjYear = rows.find((r) => r.projected)?.year;
   const lastProjYear = rows[rows.length - 1]?.year;
 
-  // Split each line cleanly into Actual (0..lastActualIdx) and Projected (lastActualIdx..end)
-  // overlapping at lastActualIdx so the solid line connects seamlessly to the dashed projection.
   const actualVal = (idx: number, val: number) => (idx <= lastActualIdx ? val : null);
   const projVal = (idx: number, val: number) => (idx >= lastActualIdx ? val : null);
 
@@ -33,7 +33,13 @@ function buildProjectionOption(params: {
           data: [
             [
               {
-                name: isCompact ? 'Projected' : 'C&SD Official Projection',
+                name: isZh
+                  ? isCompact
+                    ? '推算'
+                    : '政府統計處官方推算'
+                  : isCompact
+                    ? 'Projected'
+                    : 'C&SD Official Projection',
                 xAxis: data.lastActualYear,
                 itemStyle: { color: 'rgba(99, 102, 241, 0.08)' },
                 label: {
@@ -63,7 +69,7 @@ function buildProjectionOption(params: {
             label: {
               show: true,
               position: 'insideEndTop',
-              formatter: `${data.lastActualYear} Actual`,
+              formatter: isZh ? `${data.lastActualYear} 實數` : `${data.lastActualYear} Actual`,
               color: '#4338ca',
               fontSize: isCompact ? 9 : 10,
               fontWeight: 600,
@@ -81,7 +87,7 @@ function buildProjectionOption(params: {
   if (view === 'all') {
     seriesList.push(
       {
-        name: 'Total (Actual)',
+        name: isZh ? '總人口（實數）' : 'Total (Actual)',
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -92,7 +98,7 @@ function buildProjectionOption(params: {
         markLine: boundaryMarkLine,
       },
       {
-        name: 'Total (Projected)',
+        name: isZh ? '總人口（推算）' : 'Total (Projected)',
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -105,7 +111,7 @@ function buildProjectionOption(params: {
 
   seriesList.push(
     {
-      name: 'Female (Actual)',
+      name: isZh ? '女性（實數）' : 'Female (Actual)',
       type: 'line',
       smooth: 0.2,
       symbol: 'none',
@@ -116,7 +122,7 @@ function buildProjectionOption(params: {
       markLine: view === 'sex_only' ? boundaryMarkLine : undefined,
     },
     {
-      name: 'Female (Projected)',
+      name: isZh ? '女性（推算）' : 'Female (Projected)',
       type: 'line',
       smooth: 0.2,
       symbol: 'none',
@@ -125,7 +131,7 @@ function buildProjectionOption(params: {
       data: rows.map((r, i) => projVal(i, r.femaleM)),
     },
     {
-      name: 'Male (Actual)',
+      name: isZh ? '男性（實數）' : 'Male (Actual)',
       type: 'line',
       smooth: 0.2,
       symbol: 'none',
@@ -134,7 +140,7 @@ function buildProjectionOption(params: {
       data: rows.map((r, i) => actualVal(i, r.maleM)),
     },
     {
-      name: 'Male (Projected)',
+      name: isZh ? '男性（推算）' : 'Male (Projected)',
       type: 'line',
       smooth: 0.2,
       symbol: 'none',
@@ -188,17 +194,17 @@ function buildProjectionOption(params: {
         const r = rows[first.dataIndex];
         if (!r) return '';
         const badge = r.projected
-          ? '<span style="margin-left:6px;background:rgba(99,102,241,0.3);color:#c7d2fe;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700">C&amp;SD Projected</span>'
-          : '<span style="margin-left:6px;background:rgba(16,185,129,0.25);color:#6ee7b7;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700">Actual</span>';
+          ? `<span style="margin-left:6px;background:rgba(99,102,241,0.3);color:#c7d2fe;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700">${isZh ? '官方推算' : 'C&amp;SD Projected'}</span>`
+          : `<span style="margin-left:6px;background:rgba(16,185,129,0.25);color:#6ee7b7;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700">${isZh ? '實數' : 'Actual'}</span>`;
         const dot = (c: string) =>
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         const gap = (r.femaleM - r.maleM).toFixed(2);
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${r.year} Mid-Year${badge}</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}Total (M + F):</span><strong style="color:#ffffff">${r.totalM.toFixed(2)}M</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}Female:</span><strong style="color:#ffffff">${r.femaleM.toFixed(2)}M (${r.femaleSharePct}%)</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}Male:</span><strong style="color:#ffffff">${r.maleM.toFixed(2)}M (${(100 - r.femaleSharePct).toFixed(1)}%)</strong></div>`,
-          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;color:#cbd5e1;font-size:11px"><span>Female − Male Gap:</span><strong>+${gap}M</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${isZh ? `${r.year} 年中` : `${r.year} Mid-Year`}${badge}</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}${isZh ? '總人口（男+女）' : 'Total (M + F)'}:</span><strong style="color:#ffffff">${r.totalM.toFixed(2)}M</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}${isZh ? '女性' : 'Female'}:</span><strong style="color:#ffffff">${r.femaleM.toFixed(2)}M (${r.femaleSharePct}%)</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}${isZh ? '男性' : 'Male'}:</span><strong style="color:#ffffff">${r.maleM.toFixed(2)}M (${(100 - r.femaleSharePct).toFixed(1)}%)</strong></div>`,
+          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;color:#cbd5e1;font-size:11px"><span>${isZh ? '女多於男差距' : 'Female − Male Gap'}:</span><strong>+${gap}M</strong></div>`,
         ].join('');
       },
     },
@@ -211,7 +217,7 @@ function buildProjectionOption(params: {
     },
     yAxis: {
       type: 'value',
-      name: 'Millions',
+      name: isZh ? '百萬人' : 'Millions',
       nameLocation: 'end',
       nameGap: 10,
       nameTextStyle: { align: 'left', color: '#475569', fontSize: 11, fontWeight: 600, padding: [0, 0, 0, -6] },
@@ -234,6 +240,7 @@ interface PopulationProjectionCardProps {
 }
 
 export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProjectionCardProps) {
+  const { isZh, t, localizeOrigin, localizeSourceName } = useI18n();
   const [view, setView] = useState<ProjectionView>('all');
   const [isCompact, setIsCompact] = useState(false);
 
@@ -274,10 +281,10 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
   useEffect(() => {
     if (!chartRef.current) return;
     chartRef.current.setOption(
-      buildProjectionOption({ data, view, isCompact, enableDataZoom: false }),
+      buildProjectionOption({ data, view, isCompact, enableDataZoom: false, isZh }),
       true
     );
-  }, [data, view, isCompact]);
+  }, [data, view, isCompact, isZh]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -303,10 +310,10 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
   useEffect(() => {
     if (!expanded || !modalChartRef.current) return;
     modalChartRef.current.setOption(
-      buildProjectionOption({ data, view: modalView, isCompact: modalCompact, enableDataZoom: true }),
+      buildProjectionOption({ data, view: modalView, isCompact: modalCompact, enableDataZoom: true, isZh }),
       true
     );
-  }, [expanded, data, modalView, modalCompact]);
+  }, [expanded, data, modalView, modalCompact, isZh]);
 
   const handleDownloadCsv = () => {
     const headers = ['year', 'status', 'total_millions', 'male_millions', 'female_millions', 'female_share_pct'];
@@ -333,48 +340,54 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
   const renderKpis = () => (
     <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
       <div className="rounded-xl bg-teal-50/70 px-3 py-2.5 ring-1 ring-inset ring-teal-200/70">
-        <div className="text-[11px] font-semibold text-teal-700">Total ({actualRow.year} Actual)</div>
+        <div className="text-[11px] font-semibold text-teal-700">
+          {isZh ? `總人口（${actualRow.year} 實數）` : `Total (${actualRow.year} Actual)`}
+        </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-teal-950">
           {actualRow.totalM.toFixed(2)}M
         </div>
         <div className="text-[11px] text-teal-700">
-          M {actualRow.maleM.toFixed(2)}M · F {actualRow.femaleM.toFixed(2)}M
+          {isZh
+            ? `男 ${actualRow.maleM.toFixed(2)}M · 女 ${actualRow.femaleM.toFixed(2)}M`
+            : `M ${actualRow.maleM.toFixed(2)}M · F ${actualRow.femaleM.toFixed(2)}M`}
         </div>
       </div>
 
       <div className="rounded-xl bg-indigo-50/70 px-3 py-2.5 ring-1 ring-inset ring-indigo-200/70">
         <div className="text-[11px] font-semibold text-indigo-700">
-          Total ({projRow.year} Projected)
+          {isZh ? `總人口（${projRow.year} 推算）` : `Total (${projRow.year} Projected)`}
         </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-indigo-950">
           {projRow.totalM.toFixed(2)}M
         </div>
         <div className="text-[11px] font-semibold text-indigo-700">
-          {pctDiff(actualRow.totalM, projRow.totalM)} vs {actualRow.year}
+          {pctDiff(actualRow.totalM, projRow.totalM)} {isZh ? `對比 ${actualRow.year}` : `vs ${actualRow.year}`}
         </div>
       </div>
 
       <div className="rounded-xl bg-blue-50/70 px-3 py-2.5 ring-1 ring-inset ring-blue-100">
         <div className="text-[11px] font-semibold text-blue-700">
-          Male ({projRow.year} Projected)
+          {isZh ? `男性（${projRow.year} 推算）` : `Male (${projRow.year} Projected)`}
         </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-blue-950">
           {projRow.maleM.toFixed(2)}M
         </div>
         <div className="text-[11px] font-semibold text-blue-700">
-          {pctDiff(actualRow.maleM, projRow.maleM)} · {(100 - projRow.femaleSharePct).toFixed(1)}% share
+          {pctDiff(actualRow.maleM, projRow.maleM)} · {(100 - projRow.femaleSharePct).toFixed(1)}%
+          {isZh ? ' 佔比' : ' share'}
         </div>
       </div>
 
       <div className="rounded-xl bg-rose-50/70 px-3 py-2.5 ring-1 ring-inset ring-rose-100">
         <div className="text-[11px] font-semibold text-rose-700">
-          Female ({projRow.year} Projected)
+          {isZh ? `女性（${projRow.year} 推算）` : `Female (${projRow.year} Projected)`}
         </div>
         <div className="mt-0.5 font-display text-base font-extrabold text-rose-950">
           {projRow.femaleM.toFixed(2)}M
         </div>
         <div className="text-[11px] font-semibold text-rose-700">
-          {pctDiff(actualRow.femaleM, projRow.femaleM)} · {projRow.femaleSharePct}% share
+          {pctDiff(actualRow.femaleM, projRow.femaleM)} · {projRow.femaleSharePct}%
+          {isZh ? ' 佔比' : ' share'}
         </div>
       </div>
     </div>
@@ -390,11 +403,17 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
               onClick={onOpenDetail}
               className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-teal-700 sm:text-lg"
             >
-              <span>Population by Sex &amp; Official Projection ({data.rows[0]?.year}–{projRow.year})</span>
+              <span>
+                {isZh
+                  ? `按性別劃分人口及官方推算（${data.rows[0]?.year}–${projRow.year}）`
+                  : `Population by Sex & Official Projection (${data.rows[0]?.year}–${projRow.year})`}
+              </span>
               <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-teal-600" />
             </button>
             <p className="mt-0.5 text-xs text-slate-500">
-              Mid-year Male, Female &amp; Total population (solid = actual through {data.lastActualYear}, dashed = C&amp;SD official projection through {projRow.year})
+              {isZh
+                ? `年中男性、女性及總人口（實線 = 至 ${data.lastActualYear} 年實數，虛線 = 政府統計處官方推算至 ${projRow.year} 年）`
+                : `Mid-year Male, Female & Total population (solid = actual through ${data.lastActualYear}, dashed = C&SD official projection through ${projRow.year})`}
             </p>
           </div>
 
@@ -407,7 +426,7 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
                   view === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Total &amp; By Sex
+                {isZh ? '總人口及按性別' : 'Total & By Sex'}
               </button>
               <button
                 type="button"
@@ -416,7 +435,7 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
                   view === 'sex_only' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Male vs. Female
+                {isZh ? '男 vs 女' : 'Male vs. Female'}
               </button>
             </div>
 
@@ -424,8 +443,8 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
               type="button"
               onClick={handleOpenExpand}
               className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
-              aria-label="Enlarge Population by Sex & Official Projection"
-              title="Enlarge chart"
+              aria-label={t('enlargeChart')}
+              title={t('enlargeChart')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -439,21 +458,31 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
           <div className="flex items-center gap-1.5">
             <Database className="h-3.5 w-3.5 text-slate-400" />
-            <span className="font-semibold text-slate-600">{data.origin}</span>
+            <span className="font-semibold text-slate-600">{localizeOrigin(data.origin)}</span>
             <span className="text-slate-300">•</span>
-            <span>{data.sourceName}</span>
+            <span>{localizeSourceName(data.sourceName)}</span>
           </div>
           <span className="inline-flex items-center gap-1 font-semibold text-indigo-700">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-            Actual to {data.lastActualYear} · Projected to {projRow.year}
+            {isZh
+              ? `實數至 ${data.lastActualYear} · 推算至 ${projRow.year}`
+              : `Actual to ${data.lastActualYear} · Projected to ${projRow.year}`}
           </span>
         </div>
       </section>
 
       <ChartModalShell
         open={expanded}
-        title={`Population by Sex & Official Projection (${data.rows[0]?.year}–${projRow.year})`}
-        subtitle={`Solid lines = actual mid-year population through ${data.lastActualYear}; dashed lines = C&SD official projections through ${projRow.year} (Incl. FDH)`}
+        title={
+          isZh
+            ? `按性別劃分人口及官方推算（${data.rows[0]?.year}–${projRow.year}）`
+            : `Population by Sex & Official Projection (${data.rows[0]?.year}–${projRow.year})`
+        }
+        subtitle={
+          isZh
+            ? `實線 = 至 ${data.lastActualYear} 年年中實際人口；虛線 = 政府統計處官方推算至 ${projRow.year} 年（包括外傭）`
+            : `Solid lines = actual mid-year population through ${data.lastActualYear}; dashed lines = C&SD official projections through ${projRow.year} (Incl. FDH)`
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'population-by-sex-projection')}
@@ -468,7 +497,7 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
                 modalView === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              Total &amp; By Sex
+              {isZh ? '總人口及按性別' : 'Total & By Sex'}
             </button>
             <button
               type="button"
@@ -477,10 +506,12 @@ export function PopulationProjectionCard({ data, onOpenDetail }: PopulationProje
                 modalView === 'sex_only' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              Male vs. Female
+              {isZh ? '男 vs 女' : 'Male vs. Female'}
             </button>
           </div>
-          <span className="text-xs text-slate-500">Drag bottom slider or scroll to zoom into any decade</span>
+          <span className="text-xs text-slate-500">
+            {isZh ? '拖動底部時間軸或滾輪縮放任意年代' : 'Drag bottom slider or scroll to zoom into any decade'}
+          </span>
         </div>
 
         {renderKpis()}

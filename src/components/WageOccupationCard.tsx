@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Info, Maximize2 } from 'lucide-react';
 import type { FdhFilterMode, OccupationEarningsData, WageFdhSplit } from '../types';
+import { useI18n } from '../i18n/I18nContext';
+import { OCCUPATION_ZH } from '../i18n/domainZh';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -23,7 +25,8 @@ function fmtHkd(v: number | null | undefined): string {
   return `HK$${Math.round(v).toLocaleString()}`;
 }
 
-function shortOccName(name: string): string {
+function shortOccName(name: string, isZh: boolean): string {
+  if (isZh) return OCCUPATION_ZH[name] ?? name;
   const map: Record<string, string> = {
     'Plant and machine operators and assemblers': 'Machine Operators & Drivers',
     'Craft and related trades workers': 'Craft & Trades Workers',
@@ -40,10 +43,11 @@ function buildOccRankedOption(params: {
   fdhMode: FdhFilterMode;
   isCompact: boolean;
   isModal: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { data, fdhMode, isCompact, isModal } = params;
+  const { data, fdhMode, isCompact, isModal, isZh } = params;
   const ordered = [...data.occupations].reverse();
-  const fdhTag = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhTag = fdhMode === 'excl' ? (isZh ? '不包括外傭' : 'Excl. FDH') : isZh ? '包括外傭' : 'Incl. FDH';
 
   return {
     animationDuration: 320,
@@ -77,12 +81,13 @@ function buildOccRankedOption(params: {
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         const yoyStr =
           o.yoyPct !== null ? `${o.yoyPct >= 0 ? '+' : ''}${o.yoyPct.toFixed(1)}%` : '—';
+        const lbl = shortOccName(o.name, isZh);
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${o.name} (${data.latestPeriod}, ${fdhTag})</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}Overall Median:</span><strong style="color:#ffffff">${fmtHkd(o.total)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}Male Median:</span><strong style="color:#ffffff">${fmtHkd(o.male)}</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}Female Median:</span><strong style="color:#ffffff">${fmtHkd(o.female)}</strong></div>`,
-          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">Overall YoY Change:</span><strong style="color:#6ee7b7">${yoyStr}</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${lbl} (${data.latestPeriod}, ${fdhTag})</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}${isZh ? '整體中位數' : 'Overall Median'}:</span><strong style="color:#ffffff">${fmtHkd(o.total)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#2563eb')}${isZh ? '男性中位數' : 'Male Median'}:</span><strong style="color:#ffffff">${fmtHkd(o.male)}</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}${isZh ? '女性中位數' : 'Female Median'}:</span><strong style="color:#ffffff">${fmtHkd(o.female)}</strong></div>`,
+          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">${isZh ? '整體按年變動' : 'Overall YoY Change'}:</span><strong style="color:#6ee7b7">${yoyStr}</strong></div>`,
         ].join('');
       },
     },
@@ -99,8 +104,8 @@ function buildOccRankedOption(params: {
     yAxis: {
       type: 'category',
       data: ordered.map((o) => {
-        const lbl = shortOccName(o.name);
-        return isCompact && lbl.length > 20 ? `${lbl.slice(0, 18)}…` : lbl;
+        const lbl = shortOccName(o.name, isZh);
+        return isCompact && lbl.length > (isZh ? 10 : 20) ? `${lbl.slice(0, isZh ? 9 : 18)}…` : lbl;
       }),
       axisLine: { lineStyle: { color: '#e2e8f0' } },
       axisTick: { show: false },
@@ -108,21 +113,21 @@ function buildOccRankedOption(params: {
     },
     series: [
       {
-        name: 'Male (HK$)',
+        name: isZh ? '男性（港元）' : 'Male (HK$)',
         type: 'bar',
         barMaxWidth: 10,
         itemStyle: { color: '#2563eb', borderRadius: [0, 3, 3, 0] },
         data: ordered.map((o) => o.male),
       },
       {
-        name: 'Female (HK$)',
+        name: isZh ? '女性（港元）' : 'Female (HK$)',
         type: 'bar',
         barMaxWidth: 10,
         itemStyle: { color: '#e11d48', borderRadius: [0, 3, 3, 0] },
         data: ordered.map((o) => o.female),
       },
       {
-        name: 'Overall (HK$)',
+        name: isZh ? '整體（港元）' : 'Overall (HK$)',
         type: 'bar',
         barMaxWidth: 10,
         itemStyle: { color: '#0f766e', borderRadius: [0, 3, 3, 0] },
@@ -136,15 +141,16 @@ function buildOccTrendOption(params: {
   data: OccupationEarningsData;
   isCompact: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { data, isCompact, enableDataZoom } = params;
+  const { data, isCompact, enableDataZoom, isZh } = params;
   const years = data.trendYears;
 
   const seriesList: echarts.SeriesOption[] = data.occupations.map((o, idx) => {
     const color = OCC_PALETTE[idx % OCC_PALETTE.length];
     const yrMap = data.byOccYear[o.name] ?? {};
     return {
-      name: shortOccName(o.name),
+      name: shortOccName(o.name, isZh),
       type: 'line',
       smooth: 0.2,
       symbol: 'circle',
@@ -200,7 +206,9 @@ function buildOccTrendOption(params: {
           axisValue?: string;
         }[];
         const yr = arr[0]?.axisValue ?? '';
-        const lines = [`<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${yr} Annual Median (HK$)</div>`];
+        const lines = [
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${yr} ${isZh ? '年度月薪中位數（港元）' : 'Annual Median (HK$)'}</div>`,
+        ];
         for (const p of arr) {
           if (p.value === null || p.value === undefined) continue;
           const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${p.color ?? '#fff'};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
@@ -220,7 +228,7 @@ function buildOccTrendOption(params: {
     },
     yAxis: {
       type: 'value',
-      name: 'HK$ / Month',
+      name: isZh ? '港元／月' : 'HK$ / Month',
       nameLocation: 'end',
       nameGap: 10,
       nameTextStyle: { align: 'left', color: '#475569', fontSize: 11, fontWeight: 600 },
@@ -242,6 +250,7 @@ interface WageOccupationCardProps {
 }
 
 export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupationCardProps) {
+  const { isZh, t } = useI18n();
   const [view, setView] = useState<OccView>('ranked');
   const [isCompact, setIsCompact] = useState(false);
 
@@ -287,11 +296,11 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
     chartRef.current.clear();
     const opt =
       view === 'ranked'
-        ? buildOccRankedOption({ data: activeData, fdhMode, isCompact, isModal: false })
-        : buildOccTrendOption({ data: activeData, isCompact, enableDataZoom: false });
+        ? buildOccRankedOption({ data: activeData, fdhMode, isCompact, isModal: false, isZh })
+        : buildOccTrendOption({ data: activeData, isCompact, enableDataZoom: false, isZh });
     chartRef.current.setOption(opt, true);
     chartRef.current.resize();
-  }, [activeData, view, fdhMode, isCompact]);
+  }, [activeData, view, fdhMode, isCompact, isZh]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -317,11 +326,11 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
     modalChartRef.current.clear();
     const opt =
       modalView === 'ranked'
-        ? buildOccRankedOption({ data: modalData, fdhMode: modalFdh, isCompact: modalCompact, isModal: true })
-        : buildOccTrendOption({ data: modalData, isCompact: modalCompact, enableDataZoom: true });
+        ? buildOccRankedOption({ data: modalData, fdhMode: modalFdh, isCompact: modalCompact, isModal: true, isZh })
+        : buildOccTrendOption({ data: modalData, isCompact: modalCompact, enableDataZoom: true, isZh });
     modalChartRef.current.setOption(opt, true);
     modalChartRef.current.resize();
-  }, [expanded, modalData, modalView, modalFdh, modalCompact]);
+  }, [expanded, modalData, modalView, modalFdh, modalCompact, isZh]);
 
   const handleDownloadCsv = () => {
     downloadCsv(
@@ -335,7 +344,7 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
   const botOcc = activeData.occupations[activeData.occupations.length - 1];
   const profOcc = activeData.occupations.find((o) => o.name === 'Professionals');
   const elemOcc = activeData.occupations.find((o) => o.name === 'Elementary occupations');
-  const fdhLabel = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhLabel = fdhMode === 'excl' ? t('exclFdh') : t('inclFdh');
 
   if (!topOcc) return null;
 
@@ -350,7 +359,11 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
                 onClick={onOpenDetail}
                 className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-indigo-700 sm:text-lg"
               >
-                <span>Monthly Earnings by Job Position / Occupation</span>
+                <span>
+                  {isZh
+                    ? '按職位／職業組別劃分每月就業收入'
+                    : 'Monthly Earnings by Job Position / Occupation'}
+                </span>
                 <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-indigo-600" />
               </button>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
@@ -358,7 +371,9 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Median monthly employment earnings (HK$) across all {activeData.occupations.length} official Hong Kong occupational groups by sex ({activeData.latestPeriod})
+              {isZh
+                ? `涵蓋全港 ${activeData.occupations.length} 個官方職業組別按性別劃分之每月就業收入中位數（港元，${activeData.latestPeriod}）`
+                : `Median monthly employment earnings (HK$) across all ${activeData.occupations.length} official Hong Kong occupational groups by sex (${activeData.latestPeriod})`}
             </p>
           </div>
 
@@ -366,8 +381,8 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
             <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
               {(
                 [
-                  { id: 'ranked', label: 'Ranked by Sex' },
-                  { id: 'trend', label: 'Annual Trend' },
+                  { id: 'ranked', label: isZh ? '按性別排名' : 'Ranked by Sex' },
+                  { id: 'trend', label: isZh ? '年度走勢' : 'Annual Trend' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -389,8 +404,8 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
               type="button"
               onClick={handleOpenExpand}
               className="rounded-lg border border-slate-200/80 bg-white p-1.5 text-slate-500 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700"
-              aria-label="Enlarge Earnings by Job Position chart"
-              title="Enlarge chart"
+              aria-label={t('enlargeChart')}
+              title={t('enlargeChart')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -400,44 +415,52 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
         {/* 4 Summary Tiles */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl bg-indigo-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-indigo-700">Top Role ({topOcc.name})</div>
+            <div className="text-[11px] font-medium text-indigo-700">
+              {isZh ? `最高職位（${shortOccName(topOcc.name, true)}）` : `Top Role (${topOcc.name})`}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-indigo-900">
               {fmtHkd(topOcc.total)}
             </div>
             <div className="text-[10px] text-indigo-700/80">
-              M {fmtHkd(topOcc.male)} · F {fmtHkd(topOcc.female)}
+              {isZh ? '男' : 'M'} {fmtHkd(topOcc.male)} · {isZh ? '女' : 'F'} {fmtHkd(topOcc.female)}
             </div>
           </div>
           {profOcc && (
             <div className="rounded-xl bg-blue-50/70 px-3 py-2">
-              <div className="text-[11px] font-medium text-blue-700">Professionals</div>
+              <div className="text-[11px] font-medium text-blue-700">
+                {shortOccName(profOcc.name, isZh)}
+              </div>
               <div className="mt-0.5 font-display text-base font-extrabold text-blue-900">
                 {fmtHkd(profOcc.total)}
               </div>
               <div className="text-[10px] text-blue-700/80">
-                M {fmtHkd(profOcc.male)} · F {fmtHkd(profOcc.female)}
+                {isZh ? '男' : 'M'} {fmtHkd(profOcc.male)} · {isZh ? '女' : 'F'} {fmtHkd(profOcc.female)}
               </div>
             </div>
           )}
           {elemOcc && (
             <div className="rounded-xl bg-amber-50/80 px-3 py-2">
-              <div className="text-[11px] font-medium text-amber-800">Elementary ({fdhLabel})</div>
+              <div className="text-[11px] font-medium text-amber-800">
+                {isZh ? `非技術工人（${fdhLabel}）` : `Elementary (${fdhLabel})`}
+              </div>
               <div className="mt-0.5 font-display text-base font-extrabold text-amber-950">
                 {fmtHkd(elemOcc.total)}
               </div>
               <div className="text-[10px] text-amber-800/80">
-                M {fmtHkd(elemOcc.male)} · F {fmtHkd(elemOcc.female)}
+                {isZh ? '男' : 'M'} {fmtHkd(elemOcc.male)} · {isZh ? '女' : 'F'} {fmtHkd(elemOcc.female)}
               </div>
             </div>
           )}
           {botOcc && (
             <div className="rounded-xl bg-slate-50 px-3 py-2">
-              <div className="text-[11px] font-medium text-slate-500">Top / Bottom Ratio</div>
+              <div className="text-[11px] font-medium text-slate-500">
+                {isZh ? '最高／最低倍數' : 'Top / Bottom Ratio'}
+              </div>
               <div className="mt-0.5 font-display text-base font-extrabold text-slate-900">
                 {botOcc.total > 0 ? `${(topOcc.total / botOcc.total).toFixed(1)}×` : '—'}
               </div>
               <div className="text-[10px] text-slate-500">
-                {topOcc.name} vs. {shortOccName(botOcc.name)}
+                {shortOccName(topOcc.name, isZh)} vs. {shortOccName(botOcc.name, isZh)}
               </div>
             </div>
           )}
@@ -449,28 +472,38 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
           className={`mt-3 w-full cursor-zoom-in ${
             view === 'ranked' ? 'h-[370px] sm:h-[395px]' : 'h-[300px] sm:h-[330px]'
           }`}
-          title="Click to enlarge chart"
+          title={t('clickToEnlarge')}
         />
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Database className="h-3 w-3 text-slate-400" />
-            <span>C&amp;SD API</span>
+            <span>{isZh ? '政府統計處 API' : 'C&SD API'}</span>
             <span>·</span>
             <span className="text-slate-500">
-              General Household Survey ({fdhMode === 'excl' ? 'Table 210-06317A' : 'Table 210-06317'})
+              {isZh
+                ? `綜合住戶統計調查（表 ${fdhMode === 'excl' ? '210-06317A' : '210-06317'}）`
+                : `General Household Survey (${fdhMode === 'excl' ? 'Table 210-06317A' : 'Table 210-06317'})`}
             </span>
           </span>
           <span className="font-medium text-emerald-600">
-            Latest: {activeData.latestPeriod} · Fresh
+            {t('latestLabel')}: {activeData.latestPeriod} · {t('freshFresh')}
           </span>
         </div>
       </article>
 
       <ChartModalShell
         open={expanded}
-        title="Monthly Earnings by Job Position / Occupation"
-        subtitle="Median monthly employment earnings (HK$) across Hong Kong occupational groups"
+        title={
+          isZh
+            ? '按職位／職業組別劃分每月就業收入'
+            : 'Monthly Earnings by Job Position / Occupation'
+        }
+        subtitle={
+          isZh
+            ? '香港各職業組別每月就業收入中位數（港元）'
+            : 'Median monthly employment earnings (HK$) across Hong Kong occupational groups'
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'HK Earnings by Occupation')}
@@ -487,15 +520,15 @@ export function WageOccupationCard({ data, fdhMode, onOpenDetail }: WageOccupati
                     modalFdh === m ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                   }`}
                 >
-                  {m === 'excl' ? 'Excl. FDH' : 'Incl. FDH'}
+                  {m === 'excl' ? t('exclFdh') : t('inclFdh')}
                 </button>
               ))}
             </div>
             <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
               {(
                 [
-                  { id: 'ranked', label: 'Ranked by Sex' },
-                  { id: 'trend', label: 'Annual Trend' },
+                  { id: 'ranked', label: isZh ? '按性別排名' : 'Ranked by Sex' },
+                  { id: 'trend', label: isZh ? '年度走勢' : 'Annual Trend' },
                 ] as const
               ).map((opt) => (
                 <button

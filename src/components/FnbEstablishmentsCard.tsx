@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Info, Maximize2 } from 'lucide-react';
 import type { FnbEstablishmentsData, FnbSubClassItem } from '../types';
+import { useI18n } from '../i18n/I18nContext';
+import { FNB_SUBCLASS_ZH } from '../i18n/domainZh';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -20,15 +22,23 @@ const TREND_PALETTE = [
   '#4f46e5',
 ];
 
+function getSubLabel(item: FnbSubClassItem, isZh: boolean): string {
+  return isZh ? FNB_SUBCLASS_ZH[item.code] ?? item.shortName : item.shortName;
+}
+
 function buildFnbRankedOption(params: {
   data: FnbEstablishmentsData;
   isCompact: boolean;
   isModal: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { data, isCompact, isModal } = params;
+  const { data, isCompact, isModal, isZh } = params;
   // Reverse so #1 largest sub-class renders at the top of horizontal bar chart
   const ordered = [...data.subClasses].reverse();
-  const labels = ordered.map((s) => (isCompact && s.shortName.length > 24 ? `${s.shortName.slice(0, 22)}…` : s.shortName));
+  const labels = ordered.map((s) => {
+    const lbl = getSubLabel(s, isZh);
+    return isCompact && lbl.length > (isZh ? 12 : 24) ? `${lbl.slice(0, isZh ? 11 : 22)}…` : lbl;
+  });
   const latestYear = data.latestYear;
 
   return {
@@ -68,13 +78,14 @@ function buildFnbRankedOption(params: {
             : '—';
         const dot = (c: string) =>
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
+        const lbl = getSubLabel(item, isZh);
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">HSIC ${item.code} · ${item.shortName}</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#dc2626')}${latestYear} Establishments:</span><strong style="color:#ffffff">${item.latest.toLocaleString()}</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">HSIC ${item.code} · ${lbl}</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#dc2626')}${latestYear} ${isZh ? '活躍機構數目' : 'Establishments'}:</span><strong style="color:#ffffff">${item.latest.toLocaleString()}</strong></div>`,
           v2019 !== undefined
-            ? `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#94a3b8')}2019 Pre-COVID:</span><strong style="color:#ffffff">${v2019.toLocaleString()}</strong></div>`
+            ? `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#94a3b8')}${isZh ? '2019 疫前水平' : '2019 Pre-COVID'}:</span><strong style="color:#ffffff">${v2019.toLocaleString()}</strong></div>`
             : '',
-          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">YoY / vs. 2019:</span><strong style="color:#ffffff">${yoyStr} / ${vs19Str}</strong></div>`,
+          `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">${isZh ? '按年／對比 2019' : 'YoY / vs. 2019'}:</span><strong style="color:#ffffff">${yoyStr} / ${vs19Str}</strong></div>`,
         ].join('');
       },
     },
@@ -97,14 +108,14 @@ function buildFnbRankedOption(params: {
     },
     series: [
       {
-        name: `${latestYear} Active`,
+        name: isZh ? `${latestYear} 活躍數目` : `${latestYear} Active`,
         type: 'bar',
         barMaxWidth: 11,
         itemStyle: { color: '#dc2626', borderRadius: [0, 3, 3, 0] },
         data: ordered.map((s) => s.latest),
       },
       {
-        name: '2019 Pre-COVID',
+        name: isZh ? '2019 疫前水平' : '2019 Pre-COVID',
         type: 'bar',
         barMaxWidth: 9,
         itemStyle: { color: '#cbd5e1', borderRadius: [0, 3, 3, 0] },
@@ -119,8 +130,9 @@ function buildFnbTrendOption(params: {
   selectedCodes: string[];
   isCompact: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { data, selectedCodes, isCompact, enableDataZoom } = params;
+  const { data, selectedCodes, isCompact, enableDataZoom, isZh } = params;
   const years = data.years;
   const chosen: FnbSubClassItem[] = selectedCodes
     .map((code) => data.subClasses.find((s) => s.code === code))
@@ -129,7 +141,7 @@ function buildFnbTrendOption(params: {
   const seriesList: echarts.SeriesOption[] = chosen.map((item, idx) => {
     const color = TREND_PALETTE[idx % TREND_PALETTE.length];
     return {
-      name: item.shortName,
+      name: getSubLabel(item, isZh),
       type: 'line',
       smooth: 0.2,
       symbol: 'circle',
@@ -187,7 +199,7 @@ function buildFnbTrendOption(params: {
         const yr = arr[0]?.axisValue ?? '';
         const tot = data.totalByYear[yr];
         const lines = [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${yr} · All 20 Sub-Classes Total: ${tot ? tot.toLocaleString() : '—'}</div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${yr} · ${isZh ? '全部 20 個子類別總數' : 'All 20 Sub-Classes Total'}: ${tot ? tot.toLocaleString() : '—'}</div>`,
         ];
         for (const p of arr) {
           if (p.value === null || p.value === undefined) continue;
@@ -208,7 +220,7 @@ function buildFnbTrendOption(params: {
     },
     yAxis: {
       type: 'value',
-      name: 'Establishments',
+      name: isZh ? '機構數目' : 'Establishments',
       nameLocation: 'end',
       nameGap: 10,
       nameTextStyle: {
@@ -231,6 +243,7 @@ interface FnbEstablishmentsCardProps {
 }
 
 export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsCardProps) {
+  const { isZh, t, localizeOrigin, localizeSourceName } = useI18n();
   const defaultTop6 = useMemo(() => data.subClasses.slice(0, 6).map((s) => s.code), [data.subClasses]);
 
   const [view, setView] = useState<FnbView>('ranked');
@@ -285,11 +298,11 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
     if (!chartRef.current) return;
     const opt =
       view === 'ranked'
-        ? buildFnbRankedOption({ data, isCompact, isModal: false })
-        : buildFnbTrendOption({ data, selectedCodes, isCompact, enableDataZoom: false });
+        ? buildFnbRankedOption({ data, isCompact, isModal: false, isZh })
+        : buildFnbTrendOption({ data, selectedCodes, isCompact, enableDataZoom: false, isZh });
     chartRef.current.setOption(opt, true);
     chartRef.current.resize();
-  }, [data, view, selectedCodes, isCompact]);
+  }, [data, view, selectedCodes, isCompact, isZh]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -314,16 +327,17 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
     if (!expanded || !modalChartRef.current) return;
     const opt =
       modalView === 'ranked'
-        ? buildFnbRankedOption({ data, isCompact: modalCompact, isModal: true })
+        ? buildFnbRankedOption({ data, isCompact: modalCompact, isModal: true, isZh })
         : buildFnbTrendOption({
             data,
             selectedCodes: modalCodes,
             isCompact: modalCompact,
             enableDataZoom: true,
+            isZh,
           });
     modalChartRef.current.setOption(opt, true);
     modalChartRef.current.resize();
-  }, [expanded, data, modalView, modalCodes, modalCompact]);
+  }, [expanded, data, modalView, modalCodes, modalCompact, isZh]);
 
   const handleDownloadCsv = () => {
     downloadCsv(
@@ -360,11 +374,17 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
               onClick={onOpenDetail}
               className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-rose-700 sm:text-lg"
             >
-              <span>F&amp;B Establishments by All {data.subClasses.length} Industry Sub-Classes</span>
+              <span>
+                {isZh
+                  ? `全港餐飲業機構數目 — 全部 ${data.subClasses.length} 個行業細類`
+                  : `F&B Establishments by All ${data.subClasses.length} Industry Sub-Classes`}
+              </span>
               <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-rose-600" />
             </button>
             <p className="mt-0.5 text-xs text-slate-500">
-              Complete HSIC 56 restaurant, café, takeaway, beverage &amp; bar breakdown from C&amp;SD Table 215-16010 ({data.years[0]}–{data.latestYear})
+              {isZh
+                ? `政府統計處表 215-16010（HSIC 56）完整餐廳、咖啡店、外賣、飲品店及酒吧數目分類（${data.years[0]}–${data.latestYear}）`
+                : `Complete HSIC 56 restaurant, café, takeaway, beverage & bar breakdown from C&SD Table 215-16010 (${data.years[0]}–${data.latestYear})`}
             </p>
           </div>
 
@@ -372,8 +392,16 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
             <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
               {(
                 [
-                  { id: 'ranked', label: `All ${data.subClasses.length} Ranked` },
-                  { id: 'trend', label: `Trend (${data.years[0]}–${data.latestYear})` },
+                  {
+                    id: 'ranked',
+                    label: isZh ? `全部 ${data.subClasses.length} 項排名` : `All ${data.subClasses.length} Ranked`,
+                  },
+                  {
+                    id: 'trend',
+                    label: isZh
+                      ? `歷年走勢 (${data.years[0]}–${data.latestYear})`
+                      : `Trend (${data.years[0]}–${data.latestYear})`,
+                  },
                 ] as const
               ).map((opt) => (
                 <button
@@ -395,8 +423,8 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
               type="button"
               onClick={handleOpenExpand}
               className="rounded-lg border border-slate-200/80 bg-white p-1.5 text-slate-500 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50/70 hover:text-rose-700"
-              aria-label="Enlarge F&B Establishments chart"
-              title="Enlarge chart"
+              aria-label={t('enlargeChart')}
+              title={t('enlargeChart')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -406,20 +434,26 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
         {/* 4 Summary Tiles */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Total F&amp;B ({data.latestYear})</div>
+            <div className="text-[11px] font-medium text-slate-500">
+              {isZh ? `餐飲機構總數 (${data.latestYear})` : `Total F&B (${data.latestYear})`}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-slate-900">
               {data.totalLatest.toLocaleString()}
             </div>
             <div className="text-[10px] text-slate-500">
-              {totYoy !== null ? `YoY ${totYoy >= 0 ? '+' : ''}${totYoy.toFixed(1)}%` : ''}
-              {totVs19 !== null ? ` · vs '19 ${totVs19 >= 0 ? '+' : ''}${totVs19.toFixed(1)}%` : ''}
+              {totYoy !== null ? `${t('yoy')} ${totYoy >= 0 ? '+' : ''}${totYoy.toFixed(1)}%` : ''}
+              {totVs19 !== null
+                ? ` · ${isZh ? '較 2019' : "vs '19"} ${totVs19 >= 0 ? '+' : ''}${totVs19.toFixed(1)}%`
+                : ''}
             </div>
           </div>
           {topSub && (
             <div className="rounded-xl bg-rose-50/70 px-3 py-2">
-              <div className="text-[11px] font-medium text-rose-700">#1 Sub-Class</div>
+              <div className="text-[11px] font-medium text-rose-700">
+                {isZh ? '最多店舖類別' : '#1 Sub-Class'}
+              </div>
               <div className="mt-0.5 truncate font-display text-sm font-extrabold text-rose-900">
-                {topSub.shortName}
+                {getSubLabel(topSub, isZh)}
               </div>
               <div className="text-[10px] text-rose-700/80">
                 {topSub.latest.toLocaleString()} ({((topSub.latest / data.totalLatest) * 100).toFixed(1)}%)
@@ -428,9 +462,11 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
           )}
           {fastestGainer && (
             <div className="rounded-xl bg-emerald-50/70 px-3 py-2">
-              <div className="text-[11px] font-medium text-emerald-700">Top Growth vs. 2019</div>
+              <div className="text-[11px] font-medium text-emerald-700">
+                {isZh ? '較 2019 增長最快' : 'Top Growth vs. 2019'}
+              </div>
               <div className="mt-0.5 truncate font-display text-sm font-extrabold text-emerald-900">
-                {fastestGainer.shortName}
+                {getSubLabel(fastestGainer, isZh)}
               </div>
               <div className="text-[10px] text-emerald-700/80">
                 +{fastestGainer.vs2019Pct?.toFixed(1)}% ({fastestGainer.latest.toLocaleString()})
@@ -439,9 +475,11 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
           )}
           {steepestDrop && (
             <div className="rounded-xl bg-amber-50/70 px-3 py-2">
-              <div className="text-[11px] font-medium text-amber-800">Softest vs. 2019</div>
+              <div className="text-[11px] font-medium text-amber-800">
+                {isZh ? '較 2019 跌幅最大' : 'Softest vs. 2019'}
+              </div>
               <div className="mt-0.5 truncate font-display text-sm font-extrabold text-amber-950">
-                {steepestDrop.shortName}
+                {getSubLabel(steepestDrop, isZh)}
               </div>
               <div className="text-[10px] text-amber-800/80">
                 {steepestDrop.vs2019Pct !== null && steepestDrop.vs2019Pct >= 0 ? '+' : ''}
@@ -455,13 +493,17 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
         {view === 'trend' && (
           <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
             <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <span>Select Sub-Classes to Plot ({selectedCodes.length} active)</span>
+              <span>
+                {isZh
+                  ? `選擇繪製細類（已選 ${selectedCodes.length} 項）`
+                  : `Select Sub-Classes to Plot (${selectedCodes.length} active)`}
+              </span>
               <button
                 type="button"
                 onClick={() => setSelectedCodes(defaultTop6)}
                 className="font-semibold normal-case text-rose-600 hover:underline"
               >
-                Reset to Top 6
+                {t('resetTop6')}
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -478,7 +520,7 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
                         : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
-                    {s.shortName} ({s.latest.toLocaleString()})
+                    {getSubLabel(s, isZh)} ({s.latest.toLocaleString()})
                   </button>
                 );
               })}
@@ -493,27 +535,37 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
           className={`mt-3 w-full cursor-zoom-in ${
             view === 'ranked' ? 'h-[470px] sm:h-[510px]' : 'h-[310px] sm:h-[340px]'
           }`}
-          title="Click to enlarge chart"
+          title={t('clickToEnlarge')}
         />
 
         {/* Footer */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Database className="h-3 w-3 text-slate-400" />
-            <span>{data.origin}</span>
+            <span>{localizeOrigin(data.origin)}</span>
             <span>·</span>
-            <span className="text-slate-500">{data.sourceName}</span>
+            <span className="text-slate-500">{localizeSourceName(data.sourceName)}</span>
           </span>
           <span className="font-medium text-indigo-600">
-            Latest: {data.latestYear} · Annual Structural
+            {isZh
+              ? `最新：${data.latestYear} · 年度結構數據`
+              : `Latest: ${data.latestYear} · Annual Structural`}
           </span>
         </div>
       </article>
 
       <ChartModalShell
         open={expanded}
-        title={`F&B Establishments by All ${data.subClasses.length} Industry Sub-Classes`}
-        subtitle={`Complete HSIC 56 restaurant, café, fast-food & bar establishment counts (${data.years[0]}–${data.latestYear})`}
+        title={
+          isZh
+            ? `全港餐飲業機構數目 — 全部 ${data.subClasses.length} 個行業細類`
+            : `F&B Establishments by All ${data.subClasses.length} Industry Sub-Classes`
+        }
+        subtitle={
+          isZh
+            ? `HSIC 56 餐廳、咖啡店、快餐、飲品及酒吧機構數目（${data.years[0]}–${data.latestYear}）`
+            : `Complete HSIC 56 restaurant, café, fast-food & bar establishment counts (${data.years[0]}–${data.latestYear})`
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'HK F&B Establishments Sub-Classes')}
@@ -522,8 +574,16 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
           <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
             {(
               [
-                { id: 'ranked', label: `All ${data.subClasses.length} Ranked` },
-                { id: 'trend', label: `Trend (${data.years[0]}–${data.latestYear})` },
+                {
+                  id: 'ranked',
+                  label: isZh ? `全部 ${data.subClasses.length} 項排名` : `All ${data.subClasses.length} Ranked`,
+                },
+                {
+                  id: 'trend',
+                  label: isZh
+                    ? `歷年走勢 (${data.years[0]}–${data.latestYear})`
+                    : `Trend (${data.years[0]}–${data.latestYear})`,
+                },
               ] as const
             ).map((opt) => (
               <button
@@ -543,13 +603,17 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
         {modalView === 'trend' && (
           <div className="mb-3 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
             <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <span>Toggle Sub-Classes ({modalCodes.length} active)</span>
+              <span>
+                {isZh
+                  ? `切換行業細類（已選 ${modalCodes.length} 項）`
+                  : `Toggle Sub-Classes (${modalCodes.length} active)`}
+              </span>
               <button
                 type="button"
                 onClick={() => setModalCodes(defaultTop6)}
                 className="font-semibold normal-case text-rose-600 hover:underline"
               >
-                Reset to Top 6
+                {t('resetTop6')}
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -566,7 +630,7 @@ export function FnbEstablishmentsCard({ data, onOpenDetail }: FnbEstablishmentsC
                         : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
-                    {s.shortName}
+                    {getSubLabel(s, isZh)}
                   </button>
                 );
               })}

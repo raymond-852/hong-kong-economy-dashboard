@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Info, Maximize2 } from 'lucide-react';
 import type { FdhFilterMode, HouseholdIncomeRow, Timeframe, WageFdhSplit } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -21,10 +22,17 @@ function buildHouseholdOption(params: {
   fdhMode: FdhFilterMode;
   isCompact: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { rows, fdhMode, isCompact, enableDataZoom } = params;
+  const { rows, fdhMode, isCompact, enableDataZoom, isZh } = params;
   const dates = rows.map((r) => r.date);
-  const fdhTag = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhTag = fdhMode === 'excl' ? (isZh ? '不包括外傭' : 'Excl. FDH') : isZh ? '包括外傭' : 'Incl. FDH';
+  const lblAll = isZh ? '所有住戶' : 'All Households';
+  const lbl5 = isZh ? '5 人及以上' : '5+ Persons';
+  const lbl4 = isZh ? '4 人住戶' : '4 Persons';
+  const lbl3 = isZh ? '3 人住戶' : '3 Persons';
+  const lbl2 = isZh ? '2 人住戶' : '2 Persons';
+  const lbl1 = isZh ? '1 人住戶' : '1 Person';
 
   return {
     animationDuration: 320,
@@ -72,15 +80,15 @@ function buildHouseholdOption(params: {
         const dot = (c: string) =>
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         const items: [string, string, number | null][] = [
-          ['#0f172a', `All Households (${fdhTag})`, r.all],
-          ['#7c3aed', '5+ Persons', r.size5Plus],
-          ['#16a34a', '4 Persons', r.size4],
-          ['#0284c7', '3 Persons', r.size3],
-          ['#f59e0b', '2 Persons', r.size2],
-          ['#e11d48', '1 Person', r.size1],
+          ['#0f172a', `${lblAll} (${fdhTag})`, r.all],
+          ['#7c3aed', lbl5, r.size5Plus],
+          ['#16a34a', lbl4, r.size4],
+          ['#0284c7', lbl3, r.size3],
+          ['#f59e0b', lbl2, r.size2],
+          ['#e11d48', lbl1, r.size1],
         ];
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${r.date} · Median Monthly Household Income</div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${r.date} · ${isZh ? '住戶每月入息中位數' : 'Median Monthly Household Income'}</div>`,
           ...items.map(
             ([c, lbl, v]) =>
               `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot(c)}${lbl}:</span><strong style="color:#ffffff">${fmtHkd(v)}</strong></div>`
@@ -97,7 +105,7 @@ function buildHouseholdOption(params: {
     },
     yAxis: {
       type: 'value',
-      name: 'HK$ / Month',
+      name: isZh ? '港元／月' : 'HK$ / Month',
       nameLocation: 'end',
       nameGap: 10,
       nameTextStyle: { align: 'left', color: '#475569', fontSize: 11, fontWeight: 600 },
@@ -111,7 +119,7 @@ function buildHouseholdOption(params: {
     },
     series: [
       {
-        name: 'All Households',
+        name: lblAll,
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -120,7 +128,7 @@ function buildHouseholdOption(params: {
         data: rows.map((r) => r.all),
       },
       {
-        name: '5+ Persons',
+        name: lbl5,
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -129,7 +137,7 @@ function buildHouseholdOption(params: {
         data: rows.map((r) => r.size5Plus),
       },
       {
-        name: '4 Persons',
+        name: lbl4,
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -138,7 +146,7 @@ function buildHouseholdOption(params: {
         data: rows.map((r) => r.size4),
       },
       {
-        name: '3 Persons',
+        name: lbl3,
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -147,7 +155,7 @@ function buildHouseholdOption(params: {
         data: rows.map((r) => r.size3),
       },
       {
-        name: '2 Persons',
+        name: lbl2,
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -156,7 +164,7 @@ function buildHouseholdOption(params: {
         data: rows.map((r) => r.size2),
       },
       {
-        name: '1 Person',
+        name: lbl1,
         type: 'line',
         smooth: 0.2,
         symbol: 'none',
@@ -181,6 +189,7 @@ export function WageHouseholdCard({
   timeframe,
   onOpenDetail,
 }: WageHouseholdCardProps) {
+  const { isZh, t } = useI18n();
   const [isCompact, setIsCompact] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [modalFdh, setModalFdh] = useState<FdhFilterMode>(fdhMode);
@@ -233,10 +242,10 @@ export function WageHouseholdCard({
   useEffect(() => {
     if (!chartRef.current) return;
     chartRef.current.setOption(
-      buildHouseholdOption({ rows: visibleRows, fdhMode, isCompact, enableDataZoom: false }),
+      buildHouseholdOption({ rows: visibleRows, fdhMode, isCompact, enableDataZoom: false, isZh }),
       true
     );
-  }, [visibleRows, fdhMode, isCompact]);
+  }, [visibleRows, fdhMode, isCompact, isZh]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -265,10 +274,11 @@ export function WageHouseholdCard({
         fdhMode: modalFdh,
         isCompact: modalCompact,
         enableDataZoom: true,
+        isZh,
       }),
       true
     );
-  }, [expanded, modalRows, modalFdh, modalCompact]);
+  }, [expanded, modalRows, modalFdh, modalCompact, isZh]);
 
   const handleDownloadCsv = () => {
     downloadCsv(
@@ -279,7 +289,7 @@ export function WageHouseholdCard({
   };
 
   if (!latest) return null;
-  const fdhLabel = fdhMode === 'excl' ? 'Excl. FDH' : 'Incl. FDH';
+  const fdhLabel = fdhMode === 'excl' ? t('exclFdh') : t('inclFdh');
 
   return (
     <>
@@ -292,7 +302,11 @@ export function WageHouseholdCard({
                 onClick={onOpenDetail}
                 className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-emerald-700 sm:text-lg"
               >
-                <span>Household Wealth &amp; Spending Capacity: Income by Household Size</span>
+                <span>
+                  {isZh
+                    ? '家庭財富與消費力：按住戶人數劃分入息中位數'
+                    : 'Household Wealth & Spending Capacity: Income by Household Size'}
+                </span>
                 <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-emerald-600" />
               </button>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
@@ -300,7 +314,9 @@ export function WageHouseholdCard({
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Quarterly median monthly domestic household income (HK$) across household sizes — key driver of retail, F&amp;B &amp; housing affordability
+              {isZh
+                ? '按季追蹤不同家庭人數的住戶每月入息中位數（港元）——量度本地零售、餐飲及置業承擔能力的關鍵指標'
+                : 'Quarterly median monthly domestic household income (HK$) across household sizes — key driver of retail, F&B & housing affordability'}
             </p>
           </div>
 
@@ -308,8 +324,8 @@ export function WageHouseholdCard({
             type="button"
             onClick={handleOpenExpand}
             className="self-start rounded-lg border border-slate-200/80 bg-white p-1.5 text-slate-500 shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50/70 hover:text-emerald-700"
-            aria-label="Enlarge Household Income by Size chart"
-            title="Enlarge chart"
+            aria-label={t('enlargeChart')}
+            title={t('enlargeChart')}
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -318,34 +334,46 @@ export function WageHouseholdCard({
         {/* 4 Summary Tiles */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">All Households ({latest.date})</div>
+            <div className="text-[11px] font-medium text-slate-500">
+              {isZh ? `所有住戶 (${latest.date})` : `All Households (${latest.date})`}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-slate-900">
               {fmtHkd(latest.all)}
             </div>
             <div className="text-[10px] font-semibold text-emerald-600">
-              {yoyPct !== null ? `YoY ${yoyPct >= 0 ? '+' : ''}${yoyPct.toFixed(1)}%` : fdhLabel}
+              {yoyPct !== null ? `${t('yoy')} ${yoyPct >= 0 ? '+' : ''}${yoyPct.toFixed(1)}%` : fdhLabel}
             </div>
           </div>
           <div className="rounded-xl bg-emerald-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-emerald-700">4-Person Family</div>
+            <div className="text-[11px] font-medium text-emerald-700">
+              {isZh ? '4 人核心家庭' : '4-Person Family'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-emerald-900">
               {fmtHkd(latest.size4)}
             </div>
-            <div className="text-[10px] text-emerald-700/80">Core family spending tier</div>
+            <div className="text-[10px] text-emerald-700/80">
+              {isZh ? '主力家庭消費階層' : 'Core family spending tier'}
+            </div>
           </div>
           <div className="rounded-xl bg-sky-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-sky-700">2-Person Household</div>
+            <div className="text-[11px] font-medium text-sky-700">
+              {isZh ? '2 人住戶' : '2-Person Household'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-sky-900">
               {fmtHkd(latest.size2)}
             </div>
-            <div className="text-[10px] text-sky-700/80">Couples / retirees</div>
+            <div className="text-[10px] text-sky-700/80">{isZh ? '夫婦／退休家庭' : 'Couples / retirees'}</div>
           </div>
           <div className="rounded-xl bg-rose-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-rose-700">1-Person Household</div>
+            <div className="text-[11px] font-medium text-rose-700">
+              {isZh ? '1 人住戶' : '1-Person Household'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-rose-900">
               {fmtHkd(latest.size1)}
             </div>
-            <div className="text-[10px] text-rose-700/80">Solo earners &amp; seniors</div>
+            <div className="text-[10px] text-rose-700/80">
+              {isZh ? '獨居上班族及長者' : 'Solo earners & seniors'}
+            </div>
           </div>
         </div>
 
@@ -353,26 +381,38 @@ export function WageHouseholdCard({
           ref={containerRef}
           onClick={handleOpenExpand}
           className="mt-3 h-[280px] w-full cursor-zoom-in sm:h-[310px]"
-          title="Click to enlarge chart"
+          title={t('clickToEnlarge')}
         />
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Database className="h-3 w-3 text-slate-400" />
-            <span>C&amp;SD API</span>
+            <span>{isZh ? '政府統計處 API' : 'C&SD API'}</span>
             <span>·</span>
             <span className="text-slate-500">
-              General Household Survey ({fdhMode === 'excl' ? 'Table 130-06606A' : 'Table 130-06606'})
+              {isZh
+                ? `綜合住戶統計調查（表 ${fdhMode === 'excl' ? '130-06606A' : '130-06606'}）`
+                : `General Household Survey (${fdhMode === 'excl' ? 'Table 130-06606A' : 'Table 130-06606'})`}
             </span>
           </span>
-          <span className="font-medium text-emerald-600">Latest: {latest.date} · Fresh</span>
+          <span className="font-medium text-emerald-600">
+            {t('latestLabel')}: {latest.date} · {t('freshFresh')}
+          </span>
         </div>
       </article>
 
       <ChartModalShell
         open={expanded}
-        title="Household Wealth & Spending Capacity: Income by Household Size"
-        subtitle="Quarterly median monthly domestic household income (HK$) across household sizes"
+        title={
+          isZh
+            ? '家庭財富與消費力：按住戶人數劃分入息中位數'
+            : 'Household Wealth & Spending Capacity: Income by Household Size'
+        }
+        subtitle={
+          isZh
+            ? '按住戶人數劃分每季家庭住戶每月入息中位數（港元）'
+            : 'Quarterly median monthly domestic household income (HK$) across household sizes'
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'HK Household Income by Size')}
@@ -389,7 +429,7 @@ export function WageHouseholdCard({
                     modalFdh === m ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                   }`}
                 >
-                  {m === 'excl' ? 'Excl. FDH' : 'Incl. FDH'}
+                  {m === 'excl' ? t('exclFdh') : t('inclFdh')}
                 </button>
               ))}
             </div>
@@ -403,7 +443,7 @@ export function WageHouseholdCard({
                     modalTf === tf ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                   }`}
                 >
-                  {tf === 'ALL' ? 'All' : tf}
+                  {tf === 'ALL' ? t('rangeAll') : tf}
                 </button>
               ))}
             </div>

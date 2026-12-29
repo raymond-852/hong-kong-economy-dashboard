@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Info, Maximize2 } from 'lucide-react';
 import type { WorkforceExclFdhData } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
 
@@ -9,8 +10,9 @@ function buildWorkforceOption(params: {
   data: WorkforceExclFdhData;
   isCompact: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { data, isCompact, enableDataZoom } = params;
+  const { data, isCompact, enableDataZoom, isZh } = params;
   const rows = data.rows;
   const years = rows.map((r) => r.year);
 
@@ -62,16 +64,16 @@ function buildWorkforceOption(params: {
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         const nonWorkingM = (r.totalPopExclFdhM - r.labourForceExclFdhM).toFixed(2);
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${r.year} (Excluding FDH)</div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#94a3b8')}Whole Pop (Excl. FDH):</span><strong style="color:#ffffff">${r.totalPopExclFdhM.toFixed(2)}M</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#3b82f6')}Working-Age 15–64 (Excl. FDH):</span><strong style="color:#ffffff">${r.workingAgeExclFdhM.toFixed(2)}M</strong></div>`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}Working Pop / Labour Force:</span><strong style="color:#6ee7b7">${r.labourForceExclFdhM.toFixed(2)}M</strong></div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${isZh ? `${r.year} 年（不包括外傭）` : `${r.year} (Excluding FDH)`}</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#94a3b8')}${isZh ? '全港人口（不含外傭）' : 'Whole Pop (Excl. FDH)'}:</span><strong style="color:#ffffff">${r.totalPopExclFdhM.toFixed(2)}M</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#3b82f6')}${isZh ? '15–64 歲適齡人口（不含外傭）' : 'Working-Age 15–64 (Excl. FDH)'}:</span><strong style="color:#ffffff">${r.workingAgeExclFdhM.toFixed(2)}M</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#0f766e')}${isZh ? '工作人口／勞動人口' : 'Working Pop / Labour Force'}:</span><strong style="color:#6ee7b7">${r.labourForceExclFdhM.toFixed(2)}M</strong></div>`,
           `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2)">`,
-          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}Workforce % of Whole Pop:</span><strong style="color:#fda4af">${r.workforceShareOfPopPct.toFixed(1)}%</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot('#e11d48')}${isZh ? '工作人口佔總人口比例' : 'Workforce % of Whole Pop'}:</span><strong style="color:#fda4af">${r.workforceShareOfPopPct.toFixed(1)}%</strong></div>`,
           r.lfprExclFdhPct !== null
-            ? `<div style="display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">LFPR (Aged 15+, Excl. FDH):</span><strong style="color:#ffffff">${r.lfprExclFdhPct.toFixed(1)}%</strong></div>`
+            ? `<div style="display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">${isZh ? '15 歲以上勞動參與率（不含外傭）' : 'LFPR (Aged 15+, Excl. FDH)'}:</span><strong style="color:#ffffff">${r.lfprExclFdhPct.toFixed(1)}%</strong></div>`
             : '',
-          `<div style="display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">Non-Working Local Residents:</span><strong style="color:#ffffff">${nonWorkingM}M</strong></div>`,
+          `<div style="display:flex;justify-content:space-between;gap:16px;font-size:11px"><span style="color:#cbd5e1">${isZh ? '非勞動本地居民' : 'Non-Working Local Residents'}:</span><strong style="color:#ffffff">${nonWorkingM}M</strong></div>`,
           `</div>`,
         ].join('');
       },
@@ -86,7 +88,7 @@ function buildWorkforceOption(params: {
     yAxis: [
       {
         type: 'value',
-        name: 'Millions',
+        name: isZh ? '百萬人' : 'Millions',
         nameLocation: 'end',
         nameGap: 10,
         min: 0,
@@ -97,7 +99,7 @@ function buildWorkforceOption(params: {
       },
       {
         type: 'value',
-        name: 'Active %',
+        name: isZh ? '工作比例 %' : 'Active %',
         nameLocation: 'end',
         nameGap: 10,
         min: 40,
@@ -109,26 +111,26 @@ function buildWorkforceOption(params: {
     ],
     series: [
       {
-        name: 'Whole Pop (Excl. FDH)',
+        name: isZh ? '全港人口（不含外傭）' : 'Whole Pop (Excl. FDH)',
         type: 'bar',
         barGap: '10%',
         itemStyle: { color: '#cbd5e1', borderRadius: [3, 3, 0, 0] },
         data: rows.map((r) => r.totalPopExclFdhM),
       },
       {
-        name: 'Working-Age 15–64 (Excl. FDH)',
+        name: isZh ? '15–64 歲適齡人口（不含外傭）' : 'Working-Age 15–64 (Excl. FDH)',
         type: 'bar',
         itemStyle: { color: '#60a5fa', borderRadius: [3, 3, 0, 0] },
         data: rows.map((r) => r.workingAgeExclFdhM),
       },
       {
-        name: 'Working Pop / Labour Force (Excl. FDH)',
+        name: isZh ? '工作人口／勞動人口（不含外傭）' : 'Working Pop / Labour Force (Excl. FDH)',
         type: 'bar',
         itemStyle: { color: '#0f766e', borderRadius: [3, 3, 0, 0] },
         data: rows.map((r) => r.labourForceExclFdhM),
       },
       {
-        name: 'Workforce % of Whole Pop (Excl. FDH)',
+        name: isZh ? '工作人口佔總人口比例（不含外傭）' : 'Workforce % of Whole Pop (Excl. FDH)',
         type: 'line',
         yAxisIndex: 1,
         smooth: 0.25,
@@ -148,6 +150,7 @@ interface WorkforceExclFdhCardProps {
 }
 
 export function WorkforceExclFdhCard({ data, onOpenDetail }: WorkforceExclFdhCardProps) {
+  const { isZh, t, localizeOrigin, localizeSourceName } = useI18n();
   const [isCompact, setIsCompact] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [modalCompact, setModalCompact] = useState(false);
@@ -183,10 +186,10 @@ export function WorkforceExclFdhCard({ data, onOpenDetail }: WorkforceExclFdhCar
   useEffect(() => {
     if (!chartRef.current) return;
     chartRef.current.setOption(
-      buildWorkforceOption({ data, isCompact, enableDataZoom: false }),
+      buildWorkforceOption({ data, isCompact, enableDataZoom: false, isZh }),
       true
     );
-  }, [data, isCompact]);
+  }, [data, isCompact, isZh]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -210,10 +213,10 @@ export function WorkforceExclFdhCard({ data, onOpenDetail }: WorkforceExclFdhCar
   useEffect(() => {
     if (!expanded || !modalChartRef.current) return;
     modalChartRef.current.setOption(
-      buildWorkforceOption({ data, isCompact: modalCompact, enableDataZoom: true }),
+      buildWorkforceOption({ data, isCompact: modalCompact, enableDataZoom: true, isZh }),
       true
     );
-  }, [expanded, data, modalCompact]);
+  }, [expanded, data, modalCompact, isZh]);
 
   const handleDownloadCsv = () => {
     downloadCsv(
@@ -249,11 +252,17 @@ export function WorkforceExclFdhCard({ data, onOpenDetail }: WorkforceExclFdhCar
               onClick={onOpenDetail}
               className="group/title inline-flex items-center gap-1.5 text-left font-display text-base font-extrabold text-slate-900 hover:text-teal-700 sm:text-lg"
             >
-              <span>Working Population vs. Whole Population (Excl. FDH, 2000–{latest.year})</span>
+              <span>
+                {isZh
+                  ? `工作人口對比全港人口（不包括外傭，2000–${latest.year}）`
+                  : `Working Population vs. Whole Population (Excl. FDH, 2000–${latest.year})`}
+              </span>
               <Info className="h-4 w-4 text-slate-400 transition group-hover/title:text-teal-600" />
             </button>
             <p className="mt-0.5 text-xs text-slate-500">
-              Tracks Hong Kong’s active local labour force against working-age (15–64) and total resident population excluding Foreign Domestic Helpers
+              {isZh
+                ? '追蹤香港本地活躍勞動人口相對於 15–64 歲適齡人口及全港本地居民總數（不包括外傭）的結構比例'
+                : 'Tracks Hong Kong’s active local labour force against working-age (15–64) and total resident population excluding Foreign Domestic Helpers'}
             </p>
           </div>
 
@@ -261,8 +270,8 @@ export function WorkforceExclFdhCard({ data, onOpenDetail }: WorkforceExclFdhCar
             type="button"
             onClick={() => setExpanded(true)}
             className="self-start rounded-lg border border-slate-200/80 bg-white p-1.5 text-slate-500 shadow-2xs transition hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-700"
-            aria-label="Enlarge Working Population vs Whole Population chart"
-            title="Enlarge chart"
+            aria-label={t('enlargeChart')}
+            title={t('enlargeChart')}
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -271,37 +280,57 @@ export function WorkforceExclFdhCard({ data, onOpenDetail }: WorkforceExclFdhCar
         {/* 4 Summary Tiles */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Whole Pop Excl. FDH ({latest.year})</div>
+            <div className="text-[11px] font-medium text-slate-500">
+              {isZh ? `全港本地人口 (${latest.year})` : `Whole Pop Excl. FDH (${latest.year})`}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-slate-900">
               {latest.totalPopExclFdhM.toFixed(2)}M
             </div>
-            <div className="text-[10px] text-slate-400">C&amp;SD Table 110-01001A</div>
+            <div className="text-[10px] text-slate-400">
+              {isZh ? '政府統計處表 110-01001A' : 'C&SD Table 110-01001A'}
+            </div>
           </div>
           <div className="rounded-xl bg-blue-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-blue-700">Working-Age 15–64</div>
+            <div className="text-[11px] font-medium text-blue-700">
+              {isZh ? '15–64 歲適齡人口' : 'Working-Age 15–64'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-blue-900">
               {latest.workingAgeExclFdhM.toFixed(2)}M
             </div>
             <div className="text-[10px] text-blue-700/80">
-              {((latest.workingAgeExclFdhM / latest.totalPopExclFdhM) * 100).toFixed(1)}% of local pop
+              {isZh
+                ? `佔本地人口 ${((latest.workingAgeExclFdhM / latest.totalPopExclFdhM) * 100).toFixed(1)}%`
+                : `${((latest.workingAgeExclFdhM / latest.totalPopExclFdhM) * 100).toFixed(1)}% of local pop`}
             </div>
           </div>
           <div className="rounded-xl bg-teal-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-teal-700">Working Pop (LF Excl. FDH)</div>
+            <div className="text-[11px] font-medium text-teal-700">
+              {isZh ? '工作人口（不含外傭）' : 'Working Pop (LF Excl. FDH)'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-teal-900">
               {latest.labourForceExclFdhM.toFixed(2)}M
             </div>
             <div className="text-[10px] text-teal-700/80">
-              {latest.lfprExclFdhPct !== null ? `LFPR 15+: ${latest.lfprExclFdhPct.toFixed(1)}%` : 'C&SD Table 210-06201A'}
+              {latest.lfprExclFdhPct !== null
+                ? isZh
+                  ? `15+ 勞動參與率：${latest.lfprExclFdhPct.toFixed(1)}%`
+                  : `LFPR 15+: ${latest.lfprExclFdhPct.toFixed(1)}%`
+                : isZh
+                  ? '政府統計處表 210-06201A'
+                  : 'C&SD Table 210-06201A'}
             </div>
           </div>
           <div className="rounded-xl bg-rose-50/70 px-3 py-2">
-            <div className="text-[11px] font-medium text-rose-700">Active Workforce Share</div>
+            <div className="text-[11px] font-medium text-rose-700">
+              {isZh ? '工作人口佔總人口比例' : 'Active Workforce Share'}
+            </div>
             <div className="mt-0.5 font-display text-base font-extrabold text-rose-900">
               {latest.workforceShareOfPopPct.toFixed(1)}%
             </div>
             <div className="text-[10px] text-rose-700/80">
-              Peak: {peakShareRow.workforceShareOfPopPct.toFixed(1)}% ({peakShareRow.year})
+              {isZh
+                ? `歷史高位：${peakShareRow.workforceShareOfPopPct.toFixed(1)}% (${peakShareRow.year})`
+                : `Peak: ${peakShareRow.workforceShareOfPopPct.toFixed(1)}% (${peakShareRow.year})`}
             </div>
           </div>
         </div>
@@ -311,25 +340,35 @@ export function WorkforceExclFdhCard({ data, onOpenDetail }: WorkforceExclFdhCar
           ref={containerRef}
           onClick={() => setExpanded(true)}
           className="mt-3 h-[280px] w-full cursor-zoom-in sm:h-[310px]"
-          title="Click to enlarge chart"
+          title={t('clickToEnlarge')}
         />
 
         {/* Footer */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Database className="h-3 w-3 text-slate-400" />
-            <span>{data.origin}</span>
+            <span>{localizeOrigin(data.origin)}</span>
             <span>·</span>
-            <span className="text-slate-500">{data.sourceName}</span>
+            <span className="text-slate-500">{localizeSourceName(data.sourceName)}</span>
           </span>
-          <span className="font-medium text-indigo-600">Latest: {latest.year} · Annual Structural</span>
+          <span className="font-medium text-indigo-600">
+            {isZh ? `最新：${latest.year} · 年度結構數據` : `Latest: ${latest.year} · Annual Structural`}
+          </span>
         </div>
       </article>
 
       <ChartModalShell
         open={expanded}
-        title={`Working Population vs. Whole Population (Excl. FDH, 2000–${latest.year})`}
-        subtitle="Economically active local labour force (Table 210-06201A) vs. Working-Age 15–64 & Whole Population Excl. FDH (Table 110-01001A)"
+        title={
+          isZh
+            ? `工作人口對比全港人口（不包括外傭，2000–${latest.year}）`
+            : `Working Population vs. Whole Population (Excl. FDH, 2000–${latest.year})`
+        }
+        subtitle={
+          isZh
+            ? '本地經濟活動勞動人口（表 210-06201A）對比 15–64 歲適齡人口及全港本地人口（表 110-01001A）'
+            : 'Economically active local labour force (Table 210-06201A) vs. Working-Age 15–64 & Whole Population Excl. FDH (Table 110-01001A)'
+        }
         onClose={() => setExpanded(false)}
         onOpenMethodology={onOpenDetail}
         onDownloadPng={() => downloadChartPng(modalChartRef.current, 'HK Working Population vs Whole Pop Excl FDH')}

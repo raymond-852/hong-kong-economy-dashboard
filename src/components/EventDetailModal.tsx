@@ -1,5 +1,6 @@
 import { Calendar, Flag, TrendingUp, X } from 'lucide-react';
 import type { NumberedPolicyEvent } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { formatEventDateLabel } from '../utils/events';
 
 interface EventDetailModalProps {
@@ -8,6 +9,7 @@ interface EventDetailModalProps {
 }
 
 export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
+  const { lang, t } = useI18n();
   if (!event) return null;
 
   return (
@@ -35,7 +37,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
                 <Calendar className="h-3 w-3" />
-                {formatEventDateLabel(event)}
+                {formatEventDateLabel(event, lang)}
               </span>
             </div>
             <h2 className="mt-2 font-display text-lg font-extrabold text-slate-900 sm:text-xl">
@@ -46,7 +48,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
             type="button"
             onClick={onClose}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close event modal"
+            aria-label={t('close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -55,7 +57,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
         <div className="mt-4 space-y-4">
           <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Event / Policy Overview
+              {t('eventSummary')}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{event.summary}</p>
           </div>
@@ -63,7 +65,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
           <div className="rounded-xl border border-blue-200/80 bg-blue-50/70 p-4">
             <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-800">
               <TrendingUp className="h-4 w-4 text-blue-600" />
-              Expected Impact on Business Data
+              {t('eventBusinessImpact')}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-blue-950">{event.businessImpact}</p>
           </div>

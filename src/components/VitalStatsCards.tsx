@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Database, Flag, Info, Maximize2 } from 'lucide-react';
 import type { NumberedPolicyEvent, VitalBirthDeathRow, VitalMarriageDivorceRow, VitalStatsData } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import { formatEventDateLabel, resolvePeriodRange } from '../utils/events';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import { ChartModalShell } from './ChartModalShell';
@@ -12,8 +13,9 @@ function buildBirthsDeathsOption(params: {
   events: NumberedPolicyEvent[];
   showEvents: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { rows, bdView, events, showEvents, enableDataZoom } = params;
+  const { rows, bdView, events, showEvents, enableDataZoom, isZh } = params;
   const years = rows.map((r) => r.year);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markAreas: any[] = [];
@@ -63,14 +65,14 @@ function buildBirthsDeathsOption(params: {
       xAxis: { type: 'category', data: years, axisLine: { lineStyle: { color: '#e2e8f0' } }, axisTick: { show: false }, axisLabel: { color: '#64748b', fontSize: 10.5 } },
       yAxis: {
         type: 'value',
-        name: 'Persons',
+        name: isZh ? '人數' : 'Persons',
         nameTextStyle: { align: 'left', color: '#475569', fontSize: 10.5, fontWeight: 600 },
         splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
         axisLabel: { color: '#64748b', fontSize: 10.5, formatter: (v: number) => `${(v / 1000).toFixed(0)}k` },
       },
       series: [
         {
-          name: 'Male Births',
+          name: isZh ? '男嬰出生' : 'Male Births',
           type: 'bar',
           barMaxWidth: enableDataZoom ? 22 : 12,
           itemStyle: { color: '#2563eb', borderRadius: [3, 3, 0, 0] },
@@ -78,14 +80,14 @@ function buildBirthsDeathsOption(params: {
           markArea: markAreas.length ? { silent: true, data: markAreas } : undefined,
         },
         {
-          name: 'Female Births',
+          name: isZh ? '女嬰出生' : 'Female Births',
           type: 'bar',
           barMaxWidth: enableDataZoom ? 22 : 12,
           itemStyle: { color: '#ec4899', borderRadius: [3, 3, 0, 0] },
           data: rows.map((r) => r.birthsFemale),
         },
         {
-          name: 'Male Deaths',
+          name: isZh ? '男性死亡' : 'Male Deaths',
           type: 'line',
           smooth: 0.2,
           symbolSize: 5,
@@ -94,7 +96,7 @@ function buildBirthsDeathsOption(params: {
           data: rows.map((r) => r.deathsMale),
         },
         {
-          name: 'Female Deaths',
+          name: isZh ? '女性死亡' : 'Female Deaths',
           type: 'line',
           smooth: 0.2,
           symbolSize: 5,
@@ -122,14 +124,14 @@ function buildBirthsDeathsOption(params: {
     yAxis: [
       {
         type: 'value',
-        name: 'Persons',
+        name: isZh ? '人數' : 'Persons',
         nameTextStyle: { align: 'left', color: '#475569', fontSize: 10.5, fontWeight: 600 },
         splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
         axisLabel: { color: '#64748b', fontSize: 10.5, formatter: (v: number) => `${(v / 1000).toFixed(0)}k` },
       },
       {
         type: 'value',
-        name: 'Net',
+        name: isZh ? '淨變動' : 'Net',
         nameTextStyle: { color: '#475569', fontSize: 10.5, fontWeight: 600 },
         splitLine: { show: false },
         axisLabel: { color: '#64748b', fontSize: 10.5, formatter: (v: number) => `${(v / 1000).toFixed(0)}k` },
@@ -137,7 +139,7 @@ function buildBirthsDeathsOption(params: {
     ],
     series: [
       {
-        name: 'Total Births',
+        name: isZh ? '總出生人數' : 'Total Births',
         type: 'bar',
         barMaxWidth: enableDataZoom ? 24 : 14,
         itemStyle: { color: '#0f766e', borderRadius: [3, 3, 0, 0] },
@@ -145,14 +147,14 @@ function buildBirthsDeathsOption(params: {
         markArea: markAreas.length ? { silent: true, data: markAreas } : undefined,
       },
       {
-        name: 'Total Deaths',
+        name: isZh ? '總死亡人數' : 'Total Deaths',
         type: 'bar',
         barMaxWidth: enableDataZoom ? 24 : 14,
         itemStyle: { color: '#64748b', borderRadius: [3, 3, 0, 0] },
         data: rows.map((r) => r.deathsTotal),
       },
       {
-        name: 'Natural Balance',
+        name: isZh ? '人口自然增長' : 'Natural Balance',
         type: 'line',
         yAxisIndex: 1,
         smooth: 0.2,
@@ -170,8 +172,9 @@ function buildMarriagesOption(params: {
   events: NumberedPolicyEvent[];
   showEvents: boolean;
   enableDataZoom: boolean;
+  isZh: boolean;
 }): echarts.EChartsOption {
-  const { rows, events, showEvents, enableDataZoom } = params;
+  const { rows, events, showEvents, enableDataZoom, isZh } = params;
   const years = rows.map((r) => r.year);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markAreas: any[] = [];
@@ -219,14 +222,14 @@ function buildMarriagesOption(params: {
     yAxis: [
       {
         type: 'value',
-        name: 'Cases',
+        name: isZh ? '宗數' : 'Cases',
         nameTextStyle: { align: 'left', color: '#475569', fontSize: 10.5, fontWeight: 600 },
         splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
         axisLabel: { color: '#64748b', fontSize: 10.5, formatter: (v: number) => `${(v / 1000).toFixed(0)}k` },
       },
       {
         type: 'value',
-        name: 'Ratio %',
+        name: isZh ? '比率 %' : 'Ratio %',
         nameTextStyle: { color: '#d97706', fontSize: 10.5, fontWeight: 600 },
         splitLine: { show: false },
         axisLabel: { color: '#d97706', fontSize: 10.5, formatter: (v: number) => `${v}%` },
@@ -234,7 +237,7 @@ function buildMarriagesOption(params: {
     ],
     series: [
       {
-        name: 'Marriages',
+        name: isZh ? '結婚宗數' : 'Marriages',
         type: 'bar',
         barMaxWidth: enableDataZoom ? 24 : 14,
         itemStyle: { color: '#0f766e', borderRadius: [3, 3, 0, 0] },
@@ -242,14 +245,14 @@ function buildMarriagesOption(params: {
         markArea: markAreas.length ? { silent: true, data: markAreas } : undefined,
       },
       {
-        name: 'Divorces',
+        name: isZh ? '離婚宗數' : 'Divorces',
         type: 'bar',
         barMaxWidth: enableDataZoom ? 24 : 14,
         itemStyle: { color: '#e11d48', borderRadius: [3, 3, 0, 0] },
         data: rows.map((r) => r.divorces),
       },
       {
-        name: 'Divorce / Marriage %',
+        name: isZh ? '離婚／結婚比率 (%)' : 'Divorce / Marriage %',
         type: 'line',
         yAxisIndex: 1,
         smooth: 0.2,
@@ -278,6 +281,7 @@ export function VitalStatsCards({
   onOpenMarriagesDetail,
   onOpenEvent,
 }: VitalStatsCardsProps) {
+  const { lang, isZh, t, localizeOrigin } = useI18n();
   const [bdView, setBdView] = useState<'sex' | 'net'>('sex');
   const [expandedKind, setExpandedKind] = useState<'births' | 'marriages' | null>(null);
   const [modalBdView, setModalBdView] = useState<'sex' | 'net'>('sex');
@@ -324,10 +328,11 @@ export function VitalStatsCards({
         events,
         showEvents,
         enableDataZoom: false,
+        isZh,
       }),
       true
     );
-  }, [data.birthsDeaths, bdView, events, showEvents]);
+  }, [data.birthsDeaths, bdView, events, showEvents, isZh]);
 
   useEffect(() => {
     if (!mdChart.current || data.marriagesDivorces.length === 0) return;
@@ -337,10 +342,11 @@ export function VitalStatsCards({
         events,
         showEvents,
         enableDataZoom: false,
+        isZh,
       }),
       true
     );
-  }, [data.marriagesDivorces, events, showEvents]);
+  }, [data.marriagesDivorces, events, showEvents, isZh]);
 
   useEffect(() => {
     if (!expandedKind) return;
@@ -369,6 +375,7 @@ export function VitalStatsCards({
           events,
           showEvents: modalShowEvents,
           enableDataZoom: true,
+          isZh,
         }),
         true
       );
@@ -379,11 +386,12 @@ export function VitalStatsCards({
           events,
           showEvents: modalShowEvents,
           enableDataZoom: true,
+          isZh,
         }),
         true
       );
     }
-  }, [expandedKind, data.birthsDeaths, data.marriagesDivorces, modalBdView, events, modalShowEvents]);
+  }, [expandedKind, data.birthsDeaths, data.marriagesDivorces, modalBdView, events, modalShowEvents, isZh]);
 
   const handleDownloadCsv = () => {
     if (expandedKind === 'births') {
@@ -426,11 +434,13 @@ export function VitalStatsCards({
                   onClick={onOpenBirthsDetail}
                   className="group/title inline-flex items-center gap-1.5 text-left font-display text-sm font-bold text-slate-900 hover:text-teal-700 sm:text-[15px]"
                 >
-                  <span>Registered Births &amp; Deaths by Sex</span>
+                  <span>{isZh ? '按性別劃分註冊出生與死亡人數' : 'Registered Births & Deaths by Sex'}</span>
                   <Info className="h-3.5 w-3.5 text-slate-400 group-hover/title:text-teal-600" />
                 </button>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Annual Hong Kong live births, deaths &amp; natural population balance
+                  {isZh
+                    ? '香港年度活產嬰兒、死亡人數及人口自然增長'
+                    : 'Annual Hong Kong live births, deaths & natural population balance'}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -440,22 +450,22 @@ export function VitalStatsCards({
                     onClick={() => setBdView('sex')}
                     className={`rounded-lg px-2 py-1 ${bdView === 'sex' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
                   >
-                    By Sex
+                    {isZh ? '按性別' : 'By Sex'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setBdView('net')}
                     className={`rounded-lg px-2 py-1 ${bdView === 'net' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
                   >
-                    Total &amp; Net
+                    {isZh ? '總計與淨增長' : 'Total & Net'}
                   </button>
                 </div>
                 <button
                   type="button"
                   onClick={() => openExpand('births')}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
-                  aria-label="Enlarge Registered Births & Deaths"
-                  title="Enlarge chart"
+                  aria-label={t('enlargeChart')}
+                  title={t('enlargeChart')}
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
                 </button>
@@ -464,19 +474,25 @@ export function VitalStatsCards({
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-teal-50/70 px-2 py-2">
-                <div className="text-[10px] font-semibold text-teal-700">Births ({latestBD.year})</div>
+                <div className="text-[10px] font-semibold text-teal-700">
+                  {isZh ? `出生 (${latestBD.year})` : `Births (${latestBD.year})`}
+                </div>
                 <div className="font-display text-sm font-extrabold text-teal-950">
                   {latestBD.birthsTotal.toLocaleString('en-US')}
                 </div>
               </div>
               <div className="rounded-xl bg-slate-100/80 px-2 py-2">
-                <div className="text-[10px] font-semibold text-slate-600">Deaths ({latestBD.year})</div>
+                <div className="text-[10px] font-semibold text-slate-600">
+                  {isZh ? `死亡 (${latestBD.year})` : `Deaths (${latestBD.year})`}
+                </div>
                 <div className="font-display text-sm font-extrabold text-slate-900">
                   {latestBD.deathsTotal.toLocaleString('en-US')}
                 </div>
               </div>
               <div className="rounded-xl bg-rose-50/70 px-2 py-2">
-                <div className="text-[10px] font-semibold text-rose-700">Natural Balance</div>
+                <div className="text-[10px] font-semibold text-rose-700">
+                  {isZh ? '人口自然增長' : 'Natural Balance'}
+                </div>
                 <div className={`font-display text-sm font-extrabold ${latestBD.naturalBalance >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                   {latestBD.naturalBalance >= 0 ? '+' : ''}
                   {latestBD.naturalBalance.toLocaleString('en-US')}
@@ -490,9 +506,12 @@ export function VitalStatsCards({
           <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <Database className="h-3.5 w-3.5 text-slate-400" />
-              <strong className="text-slate-600">{data.origin}</strong> • C&amp;SD Table 115-01011
+              <strong className="text-slate-600">{localizeOrigin(data.origin)}</strong> •{' '}
+              {isZh ? '政府統計處表 115-01011' : 'C&SD Table 115-01011'}
             </span>
-            <span className="font-mono text-slate-600">Latest: {latestBD.year}</span>
+            <span className="font-mono text-slate-600">
+              {t('latestLabel')}: {latestBD.year}
+            </span>
           </div>
         </article>
       )}
@@ -508,19 +527,21 @@ export function VitalStatsCards({
                   onClick={onOpenMarriagesDetail}
                   className="group/title inline-flex items-center gap-1.5 text-left font-display text-sm font-bold text-slate-900 hover:text-teal-700 sm:text-[15px]"
                 >
-                  <span>Registered Marriages vs. Divorces</span>
+                  <span>{isZh ? '註冊結婚與離婚宗數' : 'Registered Marriages vs. Divorces'}</span>
                   <Info className="h-3.5 w-3.5 text-slate-400 group-hover/title:text-teal-600" />
                 </button>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Household formation barometer &amp; divorce-to-marriage ratio (%)
+                  {isZh
+                    ? '家庭組成晴雨表及離婚／結婚比率（%）'
+                    : 'Household formation barometer & divorce-to-marriage ratio (%)'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => openExpand('marriages')}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
-                aria-label="Enlarge Registered Marriages vs. Divorces"
-                title="Enlarge chart"
+                aria-label={t('enlargeChart')}
+                title={t('enlargeChart')}
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </button>
@@ -528,19 +549,25 @@ export function VitalStatsCards({
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-teal-50/70 px-2 py-2">
-                <div className="text-[10px] font-semibold text-teal-700">Marriages ({latestMD.year})</div>
+                <div className="text-[10px] font-semibold text-teal-700">
+                  {isZh ? `結婚 (${latestMD.year})` : `Marriages (${latestMD.year})`}
+                </div>
                 <div className="font-display text-sm font-extrabold text-teal-950">
                   {latestMD.marriages.toLocaleString('en-US')}
                 </div>
               </div>
               <div className="rounded-xl bg-rose-50/70 px-2 py-2">
-                <div className="text-[10px] font-semibold text-rose-700">Divorces ({latestMD.year})</div>
+                <div className="text-[10px] font-semibold text-rose-700">
+                  {isZh ? `離婚 (${latestMD.year})` : `Divorces (${latestMD.year})`}
+                </div>
                 <div className="font-display text-sm font-extrabold text-rose-950">
                   {latestMD.divorces.toLocaleString('en-US')}
                 </div>
               </div>
               <div className="rounded-xl bg-amber-50/80 px-2 py-2">
-                <div className="text-[10px] font-semibold text-amber-800">Divorce Ratio</div>
+                <div className="text-[10px] font-semibold text-amber-800">
+                  {isZh ? '離婚比率' : 'Divorce Ratio'}
+                </div>
                 <div className="font-display text-sm font-extrabold text-amber-950">
                   {latestMD.divorceToMarriagePct.toFixed(1)}%
                 </div>
@@ -553,9 +580,12 @@ export function VitalStatsCards({
           <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <Database className="h-3.5 w-3.5 text-slate-400" />
-              <strong className="text-slate-600">{data.origin}</strong> • C&amp;SD Tables 115-01011 &amp; 115-92001
+              <strong className="text-slate-600">{localizeOrigin(data.origin)}</strong> •{' '}
+              {isZh ? '政府統計處表 115-01011 及 115-92001' : 'C&SD Tables 115-01011 & 115-92001'}
             </span>
-            <span className="font-mono text-slate-600">Latest: {latestMD.year}</span>
+            <span className="font-mono text-slate-600">
+              {t('latestLabel')}: {latestMD.year}
+            </span>
           </div>
         </article>
       )}
@@ -565,13 +595,21 @@ export function VitalStatsCards({
         open={expandedKind !== null}
         title={
           expandedKind === 'births'
-            ? 'Registered Births & Deaths by Sex'
-            : 'Registered Marriages vs. Divorces'
+            ? isZh
+              ? '按性別劃分註冊出生與死亡人數'
+              : 'Registered Births & Deaths by Sex'
+            : isZh
+              ? '註冊結婚與離婚宗數'
+              : 'Registered Marriages vs. Divorces'
         }
         subtitle={
           expandedKind === 'births'
-            ? 'Annual Hong Kong live births, deaths & natural population balance (C&SD Table 115-01011)'
-            : 'Annual household formation & divorce-to-marriage ratio (C&SD Tables 115-01011 & 115-92001)'
+            ? isZh
+              ? '香港年度活產嬰兒、死亡人數及人口自然增長（政府統計處表 115-01011）'
+              : 'Annual Hong Kong live births, deaths & natural population balance (C&SD Table 115-01011)'
+            : isZh
+              ? '年度家庭組成及離婚／結婚比率（政府統計處表 115-01011 及 115-92001）'
+              : 'Annual household formation & divorce-to-marriage ratio (C&SD Tables 115-01011 & 115-92001)'
         }
         onClose={() => setExpandedKind(null)}
         onOpenMethodology={expandedKind === 'births' ? onOpenBirthsDetail : onOpenMarriagesDetail}
@@ -591,18 +629,20 @@ export function VitalStatsCards({
                 onClick={() => setModalBdView('sex')}
                 className={`rounded-lg px-2.5 py-1 ${modalBdView === 'sex' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
               >
-                By Sex
+                {isZh ? '按性別' : 'By Sex'}
               </button>
               <button
                 type="button"
                 onClick={() => setModalBdView('net')}
                 className={`rounded-lg px-2.5 py-1 ${modalBdView === 'net' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
               >
-                Total &amp; Net Balance
+                {isZh ? '總計與自然增長' : 'Total & Net Balance'}
               </button>
             </div>
           ) : (
-            <span className="text-xs font-semibold text-slate-600">Annual Civil Registry Series (2010–Latest)</span>
+            <span className="text-xs font-semibold text-slate-600">
+              {isZh ? '年度民事登記數列（2010 年至今）' : 'Annual Civil Registry Series (2010–Latest)'}
+            </span>
           )}
 
           {events.length > 0 && (
@@ -616,7 +656,7 @@ export function VitalStatsCards({
               }`}
             >
               <Flag className="h-3.5 w-3.5" />
-              <span>Events: {modalShowEvents ? 'ON' : 'OFF'}</span>
+              <span>{modalShowEvents ? t('eventsOn') : t('eventsOff')}</span>
             </button>
           )}
         </div>
@@ -638,7 +678,7 @@ export function VitalStatsCards({
                 </span>
                 <span className="text-slate-900">{ev.shortLabel}</span>
                 <span className="text-[10px] font-normal text-slate-400">
-                  ({formatEventDateLabel(ev)})
+                  ({formatEventDateLabel(ev, lang)})
                 </span>
               </button>
             ))}

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Cloud, Database, Flag, HardDrive, Info, Maximize2 } from 'lucide-react';
 import type { NumberedPolicyEvent, Observation, SeriesItem, Timeframe, ViewMode } from '../types';
+import { useI18n } from '../i18n/I18nContext';
+import { SERIES_ZH } from '../i18n/seriesZh';
+import type { Lang } from '../i18n/ui';
 import { formatEventDateLabel, mapEventDateToFrequency, resolvePeriodRange } from '../utils/events';
 import { downloadChartPng, downloadCsv } from '../utils/export';
 import {
@@ -81,6 +84,7 @@ function buildSeriesOption(params: {
   showEvents: boolean;
   isCompact: boolean;
   enableDataZoom: boolean;
+  lang: Lang;
 }): echarts.EChartsOption {
   const {
     series,
@@ -91,8 +95,10 @@ function buildSeriesOption(params: {
     showEvents,
     isCompact,
     enableDataZoom,
+    lang,
   } = params;
 
+  const isZh = lang === 'zh-HK';
   const dates = visibleObs.map((o) => o.date);
   const values = visibleObs.map((o) => {
     if (viewMode === 'yoy') return o.yoy;
@@ -103,18 +109,33 @@ function buildSeriesOption(params: {
   const isChangeMode = viewMode !== 'value';
   const popLabel =
     series.frequency === 'quarterly'
-      ? 'QoQ'
+      ? isZh
+        ? '按季'
+        : 'QoQ'
       : series.frequency === 'annual'
-        ? 'YoY'
-        : 'MoM';
+        ? isZh
+          ? '按年'
+          : 'YoY'
+        : isZh
+          ? '按月'
+          : 'MoM';
+  const yoyLabel = isZh ? '按年' : 'YoY';
   const unitLabel = isChangeMode ? (series.isRate ? 'pp' : '%') : series.unit;
   const isBar = isChangeMode || series.chartType === 'bar';
 
-  const hasNeutral50 = !isChangeMode && series.unit.includes('50=Neutral');
+  const hasNeutral50 =
+    !isChangeMode && (series.unit.includes('50=Neutral') || series.unit.includes('50=中性'));
   const hasNeutral0 =
-    !isChangeMode && (series.unit.includes('0=Neutral') || series.unit.includes('0=Balanced'));
-  const hasReplacement21 = !isChangeMode && series.unit.includes('2.1=Replacement');
-  const hasPegBand = !isChangeMode && series.unit.includes('7.80=Mid');
+    !isChangeMode &&
+    (series.unit.includes('0=Neutral') ||
+      series.unit.includes('0=Balanced') ||
+      series.unit.includes('0=中性') ||
+      series.unit.includes('0=平衡'));
+  const hasReplacement21 =
+    !isChangeMode &&
+    (series.unit.includes('2.1=Replacement') || series.unit.includes('2.1=更替'));
+  const hasPegBand =
+    !isChangeMode && (series.unit.includes('7.80=Mid') || series.unit.includes('7.80=中位'));
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markLineData: any[] = [];
@@ -125,7 +146,7 @@ function buildSeriesOption(params: {
       label: {
         show: true,
         position: 'insideEndTop',
-        formatter: '50 Neutral',
+        formatter: isZh ? '50 中性' : '50 Neutral',
         color: '#475569',
         fontSize: isCompact ? 10 : 11,
         fontWeight: 600,
@@ -147,7 +168,7 @@ function buildSeriesOption(params: {
       label: {
         show: true,
         position: 'insideEndTop',
-        formatter: '2.1 Replacement',
+        formatter: isZh ? '2.1 更替水平' : '2.1 Replacement',
         color: '#475569',
         fontSize: isCompact ? 10 : 11,
         fontWeight: 600,
@@ -161,12 +182,26 @@ function buildSeriesOption(params: {
       {
         yAxis: 7.75,
         lineStyle: { color: '#059669', width: 1.25, type: 'dotted' },
-        label: { show: true, position: 'insideEndTop', formatter: '7.75 Strong', color: '#047857', fontSize: 10, fontWeight: 600 },
+        label: {
+          show: true,
+          position: 'insideEndTop',
+          formatter: isZh ? '7.75 強方' : '7.75 Strong',
+          color: '#047857',
+          fontSize: 10,
+          fontWeight: 600,
+        },
       },
       {
         yAxis: 7.85,
         lineStyle: { color: '#e11d48', width: 1.25, type: 'dotted' },
-        label: { show: true, position: 'insideEndBottom', formatter: '7.85 Weak', color: '#be123c', fontSize: 10, fontWeight: 600 },
+        label: {
+          show: true,
+          position: 'insideEndBottom',
+          formatter: isZh ? '7.85 弱方' : '7.85 Weak',
+          color: '#be123c',
+          fontSize: 10,
+          fontWeight: 600,
+        },
       }
     );
   }
@@ -240,7 +275,9 @@ function buildSeriesOption(params: {
     ? { silent: true, data: markAreaData }
     : undefined;
 
-  const primaryLabel = PRIMARY_LABEL_MAP[series.id] ?? series.title;
+  const primaryLabel = isZh
+    ? SERIES_ZH[series.id]?.primaryLabel ?? series.title
+    : PRIMARY_LABEL_MAP[series.id] ?? series.title;
 
   // Determine series-level bar color so the ECharts legend swatch always matches the bars
   // (without series-level itemStyle.color, ECharts falls back to default palette blue #5470c6)
@@ -257,7 +294,16 @@ function buildSeriesOption(params: {
 
   const primarySeries: echarts.SeriesOption = isBar
     ? {
-        name: viewMode === 'value' ? primaryLabel : viewMode === 'yoy' ? 'YoY Change' : `${popLabel} Change`,
+        name:
+          viewMode === 'value'
+            ? primaryLabel
+            : viewMode === 'yoy'
+              ? isZh
+                ? '按年變動'
+                : 'YoY Change'
+              : isZh
+                ? `${popLabel}變動`
+                : `${popLabel} Change`,
         type: 'bar',
         barMaxWidth: enableDataZoom ? 28 : isCompact ? 12 : 18,
         itemStyle: { color: primaryBarColor },
@@ -355,11 +401,19 @@ function buildSeriesOption(params: {
       ? series.unit
       : viewMode === 'yoy'
         ? series.isRate
-          ? 'YoY Change (pp)'
-          : 'YoY % Change'
+          ? isZh
+            ? '按年變動（百分點）'
+            : 'YoY Change (pp)'
+          : isZh
+            ? '按年變動（%）'
+            : 'YoY % Change'
         : series.isRate
-          ? `${popLabel} Change (pp)`
-          : `${popLabel} % Change`;
+          ? isZh
+            ? `${popLabel}變動（百分點）`
+            : `${popLabel} Change (pp)`
+          : isZh
+            ? `${popLabel}變動（%）`
+            : `${popLabel} % Change`;
 
   const hasLegend = !isChangeMode && extraAlignedMaps.length > 0;
 
@@ -410,10 +464,11 @@ function buildSeriesOption(params: {
         if (!first || first.dataIndex === undefined) return '';
         const obs = visibleObs[first.dataIndex];
         if (!obs) return '';
-        const shortUnit = series.unit === '%' ? '' : series.unit.split(' (')[0];
+        const shortUnit =
+          series.unit === '%' ? '' : series.unit.split(' (')[0].split('（')[0];
         const valStr = `${formatValue(obs.value, series.unit)} ${shortUnit}`.trim();
-        const yoyStr = formatDelta(obs.yoy, series.isRate);
-        const popStr = formatDelta(obs.pop, series.isRate);
+        const yoyStr = formatDelta(obs.yoy, series.isRate, lang);
+        const popStr = formatDelta(obs.pop, series.isRate, lang);
 
         const extraLines = !isChangeMode
           ? extraAlignedMaps
@@ -450,7 +505,7 @@ function buildSeriesOption(params: {
           `<div style="font-weight:700;margin-bottom:4px;color:#e2e8f0">${obs.date}</div>`,
           `<div style="display:flex;justify-content:space-between;align-items:center;gap:14px"><span style="color:#e2e8f0">${primaryDot}${primaryLabel}:</span><strong style="color:#ffffff">${valStr}</strong></div>`,
           extraLines,
-          `<div style="margin-top:3px;padding-top:3px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:14px"><span>YoY:</span><strong style="color:${(obs.yoy ?? 0) >= 0 ? '#34d399' : '#fb7185'}">${yoyStr}</strong></div>`,
+          `<div style="margin-top:3px;padding-top:3px;border-top:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;gap:14px"><span>${yoyLabel}:</span><strong style="color:${(obs.yoy ?? 0) >= 0 ? '#34d399' : '#fb7185'}">${yoyStr}</strong></div>`,
           `<div style="display:flex;justify-content:space-between;gap:14px"><span>${popLabel}:</span><strong style="color:${(obs.pop ?? 0) >= 0 ? '#34d399' : '#fb7185'}">${popStr}</strong></div>`,
           eventLines,
         ].join('');
@@ -550,6 +605,7 @@ export function SeriesChartCard({
   onOpenDetail,
   onOpenEvent,
 }: SeriesChartCardProps) {
+  const { lang, isZh, t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const [isCompact, setIsCompact] = useState(false);
@@ -613,10 +669,11 @@ export function SeriesChartCard({
         showEvents,
         isCompact,
         enableDataZoom: false,
+        lang,
       }),
       true
     );
-  }, [series, visibleObs, accentColor, viewMode, events, showEvents, isCompact]);
+  }, [series, visibleObs, accentColor, viewMode, events, showEvents, isCompact, lang]);
 
   // Enlarged pop-up chart lifecycle
   useEffect(() => {
@@ -652,14 +709,17 @@ export function SeriesChartCard({
         showEvents: modalShowEvents,
         isCompact: modalCompact,
         enableDataZoom: true,
+        lang,
       }),
       true
     );
-  }, [expanded, series, modalVisibleObs, accentColor, modalViewMode, events, modalShowEvents, modalCompact]);
+  }, [expanded, series, modalVisibleObs, accentColor, modalViewMode, events, modalShowEvents, modalCompact, lang]);
 
   const handleDownloadCsv = () => {
     const popCol = series.frequency === 'quarterly' ? 'qoq' : series.frequency === 'annual' ? 'yoy_prev' : 'mom';
-    const primaryLabel = PRIMARY_LABEL_MAP[series.id] ?? series.title;
+    const primaryLabel = isZh
+      ? SERIES_ZH[series.id]?.primaryLabel ?? series.title
+      : PRIMARY_LABEL_MAP[series.id] ?? series.title;
     const extras = series.extraSeries ?? [];
     const extraMaps = extras.map((ex) => {
       const m = new Map<string, number | null>();
@@ -683,13 +743,20 @@ export function SeriesChartCard({
     downloadCsv(headers, rows, series.title);
   };
 
-  const fm = getFreshnessMeta(series.freshness);
+  const fm = getFreshnessMeta(series.freshness, lang);
   const popShort =
-    series.frequency === 'quarterly' ? 'QoQ' : series.frequency === 'annual' ? 'YoY' : 'MoM';
+    series.frequency === 'quarterly'
+      ? t('qoq')
+      : series.frequency === 'annual'
+        ? t('yoy')
+        : t('mom');
   const OriginIcon =
-    series.origin.includes('Local')
+    series.origin.includes('Local') || series.origin.includes('本地')
       ? HardDrive
-      : series.origin.includes('C&SD') || series.origin.includes('HKMA')
+      : series.origin.includes('C&SD') ||
+          series.origin.includes('HKMA') ||
+          series.origin.includes('政府統計處') ||
+          series.origin.includes('金管局')
         ? Database
         : Cloud;
 
@@ -699,7 +766,7 @@ export function SeriesChartCard({
         {formatValue(series.latestValue, series.unit)}
         {series.unit !== '%' && (
           <span className="ml-1 text-[11px] font-semibold text-slate-500">
-            {series.unit.split(' (')[0]}
+            {series.unit.split(' (')[0].split('（')[0]}
           </span>
         )}
       </div>
@@ -711,7 +778,7 @@ export function SeriesChartCard({
               : ''
           }`}
         >
-          YoY {formatDelta(series.latestYoy, series.isRate)}
+          {t('yoy')} {formatDelta(series.latestYoy, series.isRate, lang)}
         </span>
         {series.frequency !== 'annual' && (
           <>
@@ -723,7 +790,7 @@ export function SeriesChartCard({
                   : ''
               }`}
             >
-              {popShort} {formatDelta(series.latestPop, series.isRate)}
+              {popShort} {formatDelta(series.latestPop, series.isRate, lang)}
             </span>
           </>
         )}
@@ -735,7 +802,7 @@ export function SeriesChartCard({
     series.constituents && series.constituents.length > 0 ? (
       <div className="mt-3 rounded-xl bg-slate-50/80 px-3 py-2">
         <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          Tracked HKEX Leaders
+          {t('trackedLeaders')}
         </div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {series.constituents.map((c) => (
@@ -797,8 +864,8 @@ export function SeriesChartCard({
                 type="button"
                 onClick={handleOpenExpand}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                aria-label={`Enlarge ${series.title}`}
-                title="Enlarge chart"
+                aria-label={`${t('enlargeChart')}: ${series.title}`}
+                title={t('enlargeChart')}
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </button>
@@ -820,7 +887,9 @@ export function SeriesChartCard({
             <span className="truncate">{series.sourceName}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="font-mono text-slate-600">Latest: {series.latestDate ?? '—'}</span>
+            <span className="font-mono text-slate-600">
+              {t('latestLabel')}: {series.latestDate ?? '—'}
+            </span>
             <span className={`inline-flex items-center gap-1 font-semibold ${fm.text}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${fm.dot}`} />
               {fm.label}
@@ -844,7 +913,9 @@ export function SeriesChartCard({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/90 p-3 ring-1 ring-inset ring-slate-200/70">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Range</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {t('rangeLabel')}
+              </span>
               <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
                 {TIMEFRAMES.map((tf) => (
                   <button
@@ -855,20 +926,22 @@ export function SeriesChartCard({
                       modalTimeframe === tf ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {tf === 'ALL' ? 'All' : tf}
+                    {tf === 'ALL' ? t('rangeAll') : tf}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">View</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {t('viewLabel')}
+              </span>
               <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
                 {(
                   [
-                    { id: 'value', full: 'Actual Level', short: 'Level' },
-                    { id: 'yoy', full: 'YoY % Change', short: 'YoY %' },
-                    { id: 'pop', full: 'MoM / QoQ %', short: 'MoM/QoQ' },
+                    { id: 'value', full: t('viewLevelFull'), short: t('viewLevelShort') },
+                    { id: 'yoy', full: t('viewYoyFull'), short: t('viewYoyShort') },
+                    { id: 'pop', full: t('viewPopFull'), short: t('viewPopShort') },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -898,7 +971,7 @@ export function SeriesChartCard({
               }`}
             >
               <Flag className="h-3.5 w-3.5" />
-              <span>Events: {modalShowEvents ? 'ON' : 'OFF'}</span>
+              <span>{modalShowEvents ? t('eventsOn') : t('eventsOff')}</span>
             </button>
           )}
         </div>
@@ -921,7 +994,7 @@ export function SeriesChartCard({
                 </span>
                 <span className="text-slate-900">{ev.shortLabel}</span>
                 <span className="text-[10px] font-normal text-slate-400">
-                  ({formatEventDateLabel(ev)})
+                  ({formatEventDateLabel(ev, lang)})
                 </span>
               </button>
             ))}
@@ -938,11 +1011,17 @@ export function SeriesChartCard({
             <OriginIcon className="h-3.5 w-3.5 text-slate-400" />
             <span className="font-semibold text-slate-700">{series.origin}</span>
             <span>•</span>
-            <span>{series.sourceName} ({series.sourceCode})</span>
+            <span>
+              {series.sourceName} ({series.sourceCode})
+            </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-400">Drag slider or scroll to zoom</span>
-            <span className="font-mono text-slate-700">Latest: {series.latestDate ?? '—'}</span>
+            <span className="text-[11px] text-slate-400">
+              {isZh ? '拖動時間軸或滾輪縮放' : 'Drag slider or scroll to zoom'}
+            </span>
+            <span className="font-mono text-slate-700">
+              {t('latestLabel')}: {series.latestDate ?? '—'}
+            </span>
           </div>
         </div>
       </ChartModalShell>

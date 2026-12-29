@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Download, FileSpreadsheet, Info, X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ChartModalShellProps {
   open: boolean;
@@ -24,6 +25,8 @@ export function ChartModalShell({
   headerRight,
   children,
 }: ChartModalShellProps) {
+  const { isZh, t } = useI18n();
+
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -48,7 +51,7 @@ export function ChartModalShell({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Enlarged chart: ${title}`}
+      aria-label={`${t('enlargeChart')}: ${title}`}
     >
       <div
         className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl"
@@ -86,10 +89,10 @@ export function ChartModalShell({
                 type="button"
                 onClick={onDownloadPng}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
-                title="Download high-resolution PNG image"
+                title={isZh ? '下載高解像度 PNG 圖表' : 'Download high-resolution PNG image'}
               >
                 <Download className="h-3.5 w-3.5 text-blue-600" />
-                <span>PNG</span>
+                <span>{t('downloadPng')}</span>
               </button>
             )}
 
@@ -98,10 +101,10 @@ export function ChartModalShell({
                 type="button"
                 onClick={onDownloadCsv}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
-                title="Download chart data as CSV"
+                title={isZh ? '下載圖表 CSV 數據' : 'Download chart data as CSV'}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                <span>CSV</span>
+                <span>{t('downloadCsv')}</span>
               </button>
             )}
 
@@ -109,8 +112,8 @@ export function ChartModalShell({
               type="button"
               onClick={onClose}
               className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-800"
-              aria-label="Close enlarged chart"
-              title="Close (Esc)"
+              aria-label={t('close')}
+              title={`${t('close')} (Esc)`}
             >
               <X className="h-5 w-5" />
             </button>

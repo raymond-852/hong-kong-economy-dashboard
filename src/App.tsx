@@ -24,6 +24,7 @@ import {
   WAGE_OCCUPATION_DETAIL,
   WORKFORCE_EXCL_FDH_DETAIL,
 } from './data/indicatorDetails';
+import { useI18n } from './i18n/I18nContext';
 import { formatEventDateLabel, getEventsForIndustry } from './utils/events';
 import { getStatusStyles } from './utils/format';
 import { ChartDetailModal } from './components/ChartDetailModal';
@@ -50,6 +51,17 @@ import { WorkforceExclFdhCard } from './components/WorkforceExclFdhCard';
 const TIMEFRAMES: Timeframe[] = ['1Y', '3Y', '5Y', 'ALL'];
 
 export default function App() {
+  const {
+    lang,
+    setLang,
+    t,
+    localizeStatus,
+    localizeIndustry,
+    localizeSeries,
+    localizeScorecard,
+    localizeEvent,
+  } = useI18n();
+
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [eventsPayload, setEventsPayload] = useState<PolicyEventsPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +74,7 @@ export default function App() {
 
   const [pipelineOpen, setPipelineOpen] = useState<boolean>(false);
   const [activeDetail, setActiveDetail] = useState<IndicatorDetail | null>(null);
-  const [activeEvent, setActiveEvent] = useState<NumberedPolicyEvent | null>(null);
+  const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const [scoreModalTarget, setScoreModalTarget] = useState<ScoreModalTarget>(null);
   const [highlightedSeriesId, setHighlightedSeriesId] = useState<string | null>(null);
 
@@ -92,28 +104,62 @@ export default function App() {
     };
   }, []);
 
-  const scorecardByIndustry = useMemo(() => {
-    const map = new Map<string, DashboardPayload['scorecards'][number]>();
-    data?.scorecards.forEach((sc) => map.set(sc.industryId, sc));
+  const rawSeriesById = useMemo(() => {
+    const map = new Map<string, DashboardPayload['series'][number]>();
+    data?.series.forEach((s) => map.set(s.id, s));
     return map;
   }, [data]);
 
+  const localizedData = useMemo<DashboardPayload | null>(() => {
+    if (!data) return null;
+    return {
+      ...data,
+      industries: data.industries.map(localizeIndustry),
+      scorecards: data.scorecards.map((sc) => localizeScorecard(sc, rawSeriesById)),
+      series: data.series.map(localizeSeries),
+    };
+  }, [data, rawSeriesById, localizeIndustry, localizeScorecard, localizeSeries]);
+
+  const scorecardByIndustry = useMemo(() => {
+    const map = new Map<string, DashboardPayload['scorecards'][number]>();
+    localizedData?.scorecards.forEach((sc) => map.set(sc.industryId, sc));
+    return map;
+  }, [localizedData]);
+
   const activeIndustry = useMemo(
-    () => data?.industries.find((ind) => ind.id === activeTab) ?? null,
-    [data, activeTab]
+    () => localizedData?.industries.find((ind) => ind.id === activeTab) ?? null,
+    [localizedData, activeTab]
   );
 
   const activeScorecard = activeIndustry ? scorecardByIndustry.get(activeIndustry.id) ?? null : null;
 
   const activeSeries = useMemo(
-    () => (data && activeIndustry ? data.series.filter((s) => s.industry === activeIndustry.id) : []),
-    [data, activeIndustry]
+    () =>
+      localizedData && activeIndustry
+        ? localizedData.series.filter((s) => s.industry === activeIndustry.id)
+        : [],
+    [localizedData, activeIndustry]
   );
 
-  const activeEvents = useMemo(
-    () => (eventsPayload && activeIndustry ? getEventsForIndustry(eventsPayload.events, activeIndustry.id) : []),
-    [eventsPayload, activeIndustry]
+  const activeEvents = useMemo<NumberedPolicyEvent[]>(
+    () =>
+      eventsPayload && activeIndustry
+        ? getEventsForIndustry(eventsPayload.events, activeIndustry.id).map(localizeEvent)
+        : [],
+    [eventsPayload, activeIndustry, localizeEvent]
   );
+
+  const activeEvent = useMemo(
+    () => (activeEventId ? activeEvents.find((ev) => ev.id === activeEventId) ?? null : null),
+    [activeEventId, activeEvents]
+  );
+
+  const resolvedScoreModalTarget = useMemo<ScoreModalTarget>(() => {
+    if (!scoreModalTarget) return null;
+    if (scoreModalTarget.kind === 'overall') return scoreModalTarget;
+    const latestSc = scorecardByIndustry.get(scoreModalTarget.scorecard.industryId);
+    return latestSc ? { kind: 'sector', scorecard: latestSc } : scoreModalTarget;
+  }, [scoreModalTarget, scorecardByIndustry]);
 
   const handleSelectTab = (tabId: string) => {
     setActiveTab(tabId);
@@ -139,30 +185,31 @@ export default function App() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
         <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-xs">
-          <h1 className="font-display text-lg font-extrabold text-rose-700">Unable to load dashboard data</h1>
+          <h1 className="font-display text-lg font-extrabold text-rose-700">{t('loadErrorTitle')}</h1>
           <p className="mt-2 text-sm text-slate-600">{error}</p>
         </div>
       </div>
     );
   }
 
-  if (!data) {
+  if (!localizedData) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
           <span className="h-3 w-3 animate-ping rounded-full bg-blue-600" />
-          <span className="text-sm font-semibold text-slate-700">Loading Hong Kong Economy Pulse…</span>
+          <span className="text-sm font-semibold text-slate-700">{t('loadingText')}</span>
         </div>
       </div>
     );
   }
 
-  const overallStyles = getStatusStyles(data.meta.overallStatus);
-  const overallScoreStr = `${data.meta.overallScore >= 0 ? '+' : ''}${data.meta.overallScore.toFixed(1)}`;
+  const overallStyles = getStatusStyles(localizedData.meta.overallStatus);
+  const overallStatusLabel = localizeStatus(localizedData.meta.overallStatus);
+  const overallScoreStr = `${localizedData.meta.overallScore >= 0 ? '+' : ''}${localizedData.meta.overallScore.toFixed(1)}`;
   const latestUpdateCount =
-    data.updateLog && data.updateLog.length > 0
-      ? data.updateLog[0].updatesCount
-      : data.meta.newDataUpdates.length;
+    localizedData.updateLog && localizedData.updateLog.length > 0
+      ? localizedData.updateLog[0].updatesCount
+      : localizedData.meta.newDataUpdates.length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -170,42 +217,74 @@ export default function App() {
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
           {/* Top Brand Row */}
-          <div className="flex items-center justify-between gap-3 py-3">
+          <div className="flex items-center justify-between gap-2.5 py-3">
             <button
               type="button"
               onClick={() => handleSelectTab('overview')}
-              className="flex items-center gap-3 text-left"
+              className="flex min-w-0 items-center gap-3 text-left"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-xs sm:h-10 sm:w-10">
                 <Activity className="h-5 w-5" />
               </span>
-              <div>
-                <h1 className="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
-                  Hong Kong Economy Pulse
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+                  {t('brandTitle')}
                 </h1>
                 <p className="hidden text-xs text-slate-500 sm:block">
-                  Corporate Business Prospects across {data.meta.totalIndustries} Major Sectors
+                  {t('brandSubtitle', { count: localizedData.meta.totalIndustries })}
                 </p>
               </div>
             </button>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2">
               <span
-                className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold md:inline-flex ${overallStyles.pill}`}
+                className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold lg:inline-flex ${overallStyles.pill}`}
               >
                 <span className={`h-2 w-2 rounded-full ${overallStyles.dot}`} />
-                Overall: {data.meta.overallStatus} ({overallScoreStr})
+                {t('overallLabel')}: {overallStatusLabel} ({overallScoreStr})
               </span>
+
+              {/* EN | 繁 Language Switcher */}
+              <div
+                role="group"
+                aria-label="Language switcher"
+                className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5 text-xs font-bold"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  aria-pressed={lang === 'en'}
+                  className={`rounded-lg px-2 py-1.5 transition ${
+                    lang === 'en'
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('zh-HK')}
+                  aria-pressed={lang === 'zh-HK'}
+                  className={`rounded-lg px-2 py-1.5 transition ${
+                    lang === 'zh-HK'
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  繁
+                </button>
+              </div>
 
               <button
                 type="button"
                 onClick={() => setPipelineOpen(true)}
-                className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 sm:gap-2 sm:px-3"
               >
                 <Database className="h-3.5 w-3.5 text-blue-600" />
-                <span>Data Pipeline</span>
+                <span className="hidden xs:inline sm:inline">{t('dataPipeline')}</span>
                 <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-700">
-                  {data.meta.totalSeries}
+                  {localizedData.meta.totalSeries}
                 </span>
               </button>
             </div>
@@ -226,10 +305,10 @@ export default function App() {
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              <span>Overview</span>
+              <span>{t('navOverview')}</span>
             </button>
 
-            {data.industries.map((ind) => {
+            {localizedData.industries.map((ind) => {
               const isActive = activeTab === ind.id;
               const sc = scorecardByIndustry.get(ind.id);
               const dotClass = sc ? getStatusStyles(sc.status).dot : 'bg-slate-400';
@@ -263,7 +342,7 @@ export default function App() {
               }`}
             >
               <History className="h-3.5 w-3.5" />
-              <span>Update Log</span>
+              <span>{t('navUpdateLog')}</span>
               {latestUpdateCount > 0 && (
                 <span
                   className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] font-bold ${
@@ -292,19 +371,19 @@ export default function App() {
                     type="button"
                     onClick={() => setScoreModalTarget({ kind: 'overall' })}
                     className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-blue-100 ring-1 ring-inset ring-white/15 transition hover:bg-white/20"
-                    title="View Overall Outlook score formula & weights"
+                    title={t('overallBreakdownTitle')}
                   >
                     <span className={`h-2 w-2 rounded-full ${overallStyles.dot}`} />
                     <span>
-                      Hong Kong Corporate Outlook: {data.meta.overallStatus} ({overallScoreStr})
+                      {t('heroOutlookPrefix')}: {overallStatusLabel} ({overallScoreStr})
                     </span>
                     <Info className="h-3.5 w-3.5 text-blue-200/80" />
                   </button>
                   <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-                    Hong Kong Economy &amp; Industry Prospects
+                    {t('heroTitle')}
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                    Tracking {data.meta.totalSeries} official &amp; market indicators across Macro, Global Economy Impact, Banking &amp; Markets, Insurance, Trade &amp; Logistics, IT/AI Hardware, Property, Retail, Tourism, Food &amp; Beverage, Personal Debt, Population, and Wages &amp; Income — powered directly by C&amp;SD, HKMA, RVD, ImmD, BIS, US Treasury, IMF, and HKEX feeds.
+                    {t('heroDesc', { count: localizedData.meta.totalSeries })}
                   </p>
                 </div>
 
@@ -312,21 +391,27 @@ export default function App() {
                 <div className="grid grid-cols-3 gap-2.5 sm:gap-3 lg:w-[340px]">
                   <div className="rounded-xl bg-emerald-500/15 p-3 text-center ring-1 ring-inset ring-emerald-400/25">
                     <div className="font-display text-2xl font-extrabold text-emerald-300">
-                      {data.meta.statusCounts.expanding}
+                      {localizedData.meta.statusCounts.expanding}
                     </div>
-                    <div className="mt-0.5 text-[11px] font-semibold text-emerald-100">Expanding</div>
+                    <div className="mt-0.5 text-[11px] font-semibold text-emerald-100">
+                      {t('statusExpanding')}
+                    </div>
                   </div>
                   <div className="rounded-xl bg-amber-500/15 p-3 text-center ring-1 ring-inset ring-amber-400/25">
                     <div className="font-display text-2xl font-extrabold text-amber-300">
-                      {data.meta.statusCounts.stable}
+                      {localizedData.meta.statusCounts.stable}
                     </div>
-                    <div className="mt-0.5 text-[11px] font-semibold text-amber-100">Stable</div>
+                    <div className="mt-0.5 text-[11px] font-semibold text-amber-100">
+                      {t('statusStable')}
+                    </div>
                   </div>
                   <div className="rounded-xl bg-rose-500/15 p-3 text-center ring-1 ring-inset ring-rose-400/25">
                     <div className="font-display text-2xl font-extrabold text-rose-300">
-                      {data.meta.statusCounts.contracting}
+                      {localizedData.meta.statusCounts.contracting}
                     </div>
-                    <div className="mt-0.5 text-[11px] font-semibold text-rose-100">Contracting</div>
+                    <div className="mt-0.5 text-[11px] font-semibold text-rose-100">
+                      {t('statusContracting')}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -334,21 +419,21 @@ export default function App() {
 
             {/* Sector Scorecard Grid */}
             <ScorecardGrid
-              scorecards={data.scorecards}
+              scorecards={localizedData.scorecards}
               onSelectIndustry={handleSelectTab}
               onOpenScoreBreakdown={(sc) => setScoreModalTarget({ kind: 'sector', scorecard: sc })}
             />
 
             {/* Cross-Sector Momentum Bar Chart */}
             <SectorComparisonChart
-              scorecards={data.scorecards}
-              series={data.series}
+              scorecards={localizedData.scorecards}
+              series={localizedData.series}
               onSelectIndustry={handleSelectTab}
               onOpenMethodology={() => setScoreModalTarget({ kind: 'overall' })}
             />
           </div>
         ) : activeTab === 'update_log' ? (
-          <UpdateLogView data={data} onJumpToSeries={handleJumpToSeries} />
+          <UpdateLogView data={localizedData} onJumpToSeries={handleJumpToSeries} />
         ) : activeIndustry ? (
           <div className="space-y-5">
             {/* Sector Header Banner & Controls */}
@@ -367,20 +452,25 @@ export default function App() {
                         {activeIndustry.name}
                       </h2>
                       {activeScorecard && (
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setScoreModalTarget({ kind: 'sector', scorecard: activeScorecard })
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold transition hover:opacity-85 ${
                             getStatusStyles(activeScorecard.status).pill
                           }`}
+                          title={t('scoreBreakdownSuffix')}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
                               getStatusStyles(activeScorecard.status).dot
                             }`}
                           />
-                          {activeScorecard.status} (
+                          {localizeStatus(activeScorecard.status)} (
                           {activeScorecard.prospectScore >= 0 ? '+' : ''}
                           {activeScorecard.prospectScore.toFixed(1)})
-                        </span>
+                        </button>
                       )}
                     </div>
                     <p className="mt-1 text-xs text-slate-500 sm:text-sm">
@@ -391,7 +481,7 @@ export default function App() {
 
                 {activeScorecard && (
                   <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 ring-1 ring-inset ring-slate-200/70 lg:max-w-sm">
-                    <span className="font-bold text-slate-900">Prospect Takeaway: </span>
+                    <span className="font-bold text-slate-900">{t('prospectTakeaway')}: </span>
                     {activeScorecard.takeaway}
                   </div>
                 )}
@@ -403,7 +493,7 @@ export default function App() {
                   {/* Range Segmented Control */}
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Range
+                      {t('rangeLabel')}
                     </span>
                     <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
                       {TIMEFRAMES.map((tf) => (
@@ -417,7 +507,7 @@ export default function App() {
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          {tf === 'ALL' ? 'All' : tf}
+                          {tf === 'ALL' ? t('rangeAll') : tf}
                         </button>
                       ))}
                     </div>
@@ -426,14 +516,14 @@ export default function App() {
                   {/* View Segmented Control */}
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      View
+                      {t('viewLabel')}
                     </span>
                     <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
                       {(
                         [
-                          { id: 'value', full: 'Actual Level', short: 'Level' },
-                          { id: 'yoy', full: 'YoY % Change', short: 'YoY %' },
-                          { id: 'pop', full: 'MoM / QoQ %', short: 'MoM/QoQ' },
+                          { id: 'value', full: t('viewLevelFull'), short: t('viewLevelShort') },
+                          { id: 'yoy', full: t('viewYoyFull'), short: t('viewYoyShort') },
+                          { id: 'pop', full: t('viewPopFull'), short: t('viewPopShort') },
                         ] as const
                       ).map((opt) => (
                         <button
@@ -456,13 +546,13 @@ export default function App() {
                   {activeIndustry.id === 'wages_income' && (
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                        FDH Filter
+                        {t('fdhFilterLabel')}
                       </span>
                       <div className="inline-flex rounded-xl bg-emerald-50 p-1 text-xs font-semibold ring-1 ring-inset ring-emerald-200/80">
                         {(
                           [
-                            { id: 'excl', label: 'Excl. FDH' },
-                            { id: 'incl', label: 'Incl. FDH' },
+                            { id: 'excl', label: t('exclFdh') },
+                            { id: 'incl', label: t('inclFdh') },
                           ] as const
                         ).map((opt) => (
                           <button
@@ -495,7 +585,7 @@ export default function App() {
                     }`}
                   >
                     <Flag className="h-3.5 w-3.5" />
-                    <span>Events: {showEvents ? 'ON' : 'OFF'}</span>
+                    <span>{showEvents ? t('eventsOn') : t('eventsOff')}</span>
                   </button>
                 )}
               </div>
@@ -505,14 +595,14 @@ export default function App() {
                 <div className="mt-4 border-t border-slate-100 pt-3.5">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     <Flag className="h-3 w-3 text-amber-500" />
-                    <span>Highlighted Policies &amp; Events (Tap for Business Impact)</span>
+                    <span>{t('eventsStripHeader')}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {activeEvents.map((ev) => (
                       <button
                         key={ev.id}
                         type="button"
-                        onClick={() => setActiveEvent(ev)}
+                        onClick={() => setActiveEventId(ev.id)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-white hover:shadow-2xs"
                       >
                         <span
@@ -523,7 +613,7 @@ export default function App() {
                         </span>
                         <span className="text-slate-900">{ev.shortLabel}</span>
                         <span className="text-[10px] font-normal text-slate-400">
-                          ({formatEventDateLabel(ev)})
+                          ({formatEventDateLabel(ev, lang)})
                         </span>
                       </button>
                     ))}
@@ -534,83 +624,83 @@ export default function App() {
 
             {/* Metric Cards Grid */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {activeIndustry.id === 'tourism' && data.tourismPorts && (
+              {activeIndustry.id === 'tourism' && localizedData.tourismPorts && (
                 <TourismPortsCard
-                  data={data.tourismPorts}
+                  data={localizedData.tourismPorts}
                   timeframe={timeframe}
                   onOpenDetail={() => setActiveDetail(TOURISM_PORTS_DETAIL)}
                 />
               )}
 
-              {activeIndustry.id === 'fnb' && data.fnbEstablishments && (
+              {activeIndustry.id === 'fnb' && localizedData.fnbEstablishments && (
                 <FnbEstablishmentsCard
-                  data={data.fnbEstablishments}
+                  data={localizedData.fnbEstablishments}
                   onOpenDetail={() => setActiveDetail(FNB_ESTABLISHMENTS_DETAIL)}
                 />
               )}
 
-              {activeIndustry.id === 'population_labor' && data.populationPyramid && (
+              {activeIndustry.id === 'population_labor' && localizedData.populationPyramid && (
                 <PopulationPyramidCard
-                  data={data.populationPyramid}
+                  data={localizedData.populationPyramid}
                   onOpenDetail={() => setActiveDetail(POPULATION_PYRAMID_DETAIL)}
                 />
               )}
 
-              {activeIndustry.id === 'population_labor' && data.populationProjection && (
+              {activeIndustry.id === 'population_labor' && localizedData.populationProjection && (
                 <PopulationProjectionCard
-                  data={data.populationProjection}
+                  data={localizedData.populationProjection}
                   onOpenDetail={() => setActiveDetail(POPULATION_PROJECTION_DETAIL)}
                 />
               )}
 
-              {activeIndustry.id === 'population_labor' && data.populationFdh && (
+              {activeIndustry.id === 'population_labor' && localizedData.populationFdh && (
                 <PopulationFdhCard
-                  data={data.populationFdh}
+                  data={localizedData.populationFdh}
                   onOpenDetail={() => setActiveDetail(POPULATION_FDH_DETAIL)}
                 />
               )}
 
-              {activeIndustry.id === 'population_labor' && data.workforceExclFdh && (
+              {activeIndustry.id === 'population_labor' && localizedData.workforceExclFdh && (
                 <WorkforceExclFdhCard
-                  data={data.workforceExclFdh}
+                  data={localizedData.workforceExclFdh}
                   onOpenDetail={() => setActiveDetail(WORKFORCE_EXCL_FDH_DETAIL)}
                 />
               )}
 
-              {activeIndustry.id === 'population_labor' && data.vitalStats && (
+              {activeIndustry.id === 'population_labor' && localizedData.vitalStats && (
                 <VitalStatsCards
-                  data={data.vitalStats}
+                  data={localizedData.vitalStats}
                   events={activeEvents}
                   showEvents={showEvents}
                   onOpenBirthsDetail={() => setActiveDetail(VITAL_BIRTHS_DETAIL)}
                   onOpenMarriagesDetail={() => setActiveDetail(VITAL_MARRIAGES_DETAIL)}
-                  onOpenEvent={(ev) => setActiveEvent(ev)}
+                  onOpenEvent={(ev) => setActiveEventId(ev.id)}
                 />
               )}
 
-              {activeIndustry.id === 'wages_income' && data.wageAnalytics && (
+              {activeIndustry.id === 'wages_income' && localizedData.wageAnalytics && (
                 <>
                   <WageHouseholdCard
-                    data={data.wageAnalytics.householdIncome}
+                    data={localizedData.wageAnalytics.householdIncome}
                     fdhMode={wageFdhMode}
                     timeframe={timeframe}
                     onOpenDetail={() => setActiveDetail(WAGE_HOUSEHOLD_DETAIL)}
                   />
                   <WageGenderAgeCard
-                    genderTrend={data.wageAnalytics.genderTrend}
-                    ageEarnings={data.wageAnalytics.ageEarnings}
+                    genderTrend={localizedData.wageAnalytics.genderTrend}
+                    ageEarnings={localizedData.wageAnalytics.ageEarnings}
                     fdhMode={wageFdhMode}
                     timeframe={timeframe}
                     onOpenDetail={() => setActiveDetail(WAGE_GENDER_AGE_DETAIL)}
                   />
                   <WageOccupationCard
-                    data={data.wageAnalytics.occupationEarnings}
+                    data={localizedData.wageAnalytics.occupationEarnings}
                     fdhMode={wageFdhMode}
                     onOpenDetail={() => setActiveDetail(WAGE_OCCUPATION_DETAIL)}
                   />
                   <WageIndustryCompareCard
-                    industrySpread={data.wageAnalytics.industrySpread}
-                    industryMmee={data.wageAnalytics.industryMmee}
+                    industrySpread={localizedData.wageAnalytics.industrySpread}
+                    industryMmee={localizedData.wageAnalytics.industryMmee}
                     fdhMode={wageFdhMode}
                     onOpenDetail={() => setActiveDetail(WAGE_INDUSTRY_COMPARE_DETAIL)}
                   />
@@ -627,8 +717,10 @@ export default function App() {
                   events={activeEvents}
                   showEvents={showEvents}
                   highlighted={highlightedSeriesId === s.id}
-                  onOpenDetail={(item) => setActiveDetail(getIndicatorDetail(item))}
-                  onOpenEvent={(ev) => setActiveEvent(ev)}
+                  onOpenDetail={(item) =>
+                    setActiveDetail(getIndicatorDetail(rawSeriesById.get(item.id) ?? item))
+                  }
+                  onOpenEvent={(ev) => setActiveEventId(ev.id)}
                 />
               ))}
             </div>
@@ -638,16 +730,16 @@ export default function App() {
 
       {/* Modals */}
       <ChartDetailModal detail={activeDetail} onClose={() => setActiveDetail(null)} />
-      <EventDetailModal event={activeEvent} onClose={() => setActiveEvent(null)} />
+      <EventDetailModal event={activeEvent} onClose={() => setActiveEventId(null)} />
       <ScoreBreakdownModal
-        target={scoreModalTarget}
-        data={data}
+        target={resolvedScoreModalTarget}
+        data={localizedData}
         onClose={() => setScoreModalTarget(null)}
         onSelectSectorTarget={(sc) => setScoreModalTarget({ kind: 'sector', scorecard: sc })}
         onSelectIndustry={handleSelectTab}
         onJumpToSeries={handleJumpToSeries}
       />
-      <DataPipelineModal open={pipelineOpen} data={data} onClose={() => setPipelineOpen(false)} />
+      <DataPipelineModal open={pipelineOpen} data={localizedData} onClose={() => setPipelineOpen(false)} />
     </div>
   );
 }
