@@ -231,4 +231,23 @@ export const UI_STRINGS: Record<string, { en: string; zh: string }> = {
     en: 'No matching updates for the current filter',
     zh: '未找到符合篩選條件的更新項目',
   },
+
+  // Contact & Feedback Modal + Footer
+  feedbackBtn: { en: 'Feedback', zh: '意見反饋' },
+  feedbackTitle: { en: 'Contact & Feedback', zh: '聯絡及意見反饋' },
+  feedbackSubtitle: {
+    en: 'Leave a private message, comment, or data question for the dashboard author.',
+    zh: '向儀表板作者發送私人留言、建議或數據查詢。',
+  },
+  feedbackPrivacyBanner: {
+    en: 'Private submission via Google Forms — responses are visible only to the dashboard owner.',
+    zh: '透過 Google 表單私密提交 — 回覆僅供儀表板管理員查閱。',
+  },
+  feedbackOpenExternal: { en: 'Open in Google Forms', zh: '於 Google 表單開啟' },
+  feedbackLoading: { en: 'Loading feedback form…', zh: '正在載入意見反饋表單…' },
+  feedbackReadyTitle: { en: 'Google Form Ready to Connect', zh: 'Google 表單已準備連接' },
+  footerAttribution: {
+    en: 'Official Hong Kong & Global Economic Data · Automated Refresh',
+    zh: '香港官方及環球經濟數據 · 自動定期更新',
+  },
 };

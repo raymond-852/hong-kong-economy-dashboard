@@ -30,6 +30,7 @@ import { getStatusStyles } from './utils/format';
 import { ChartDetailModal } from './components/ChartDetailModal';
 import { DataPipelineModal } from './components/DataPipelineModal';
 import { EventDetailModal } from './components/EventDetailModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { FnbEstablishmentsCard } from './components/FnbEstablishmentsCard';
 import { IndustryIcon } from './components/IndustryIcon';
 import { PopulationFdhCard } from './components/PopulationFdhCard';
@@ -73,6 +74,7 @@ export default function App() {
   const [wageFdhMode, setWageFdhMode] = useState<FdhFilterMode>('excl');
 
   const [pipelineOpen, setPipelineOpen] = useState<boolean>(false);
+  const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
   const [activeDetail, setActiveDetail] = useState<IndicatorDetail | null>(null);
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const [scoreModalTarget, setScoreModalTarget] = useState<ScoreModalTarget>(null);
@@ -286,6 +288,21 @@ export default function App() {
                 <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-700">
                   {localizedData.meta.totalSeries}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 sm:px-3"
+                aria-label={t('feedbackTitle')}
+                title={t('feedbackTitle')}
+              >
+                <img
+                  src={`${import.meta.env.BASE_URL}images/feedback-logo.png`}
+                  alt=""
+                  className="h-4 w-4 shrink-0 object-contain"
+                />
+                <span className="hidden md:inline">{t('feedbackBtn')}</span>
               </button>
             </div>
           </div>
@@ -728,6 +745,29 @@ export default function App() {
         ) : null}
       </main>
 
+      {/* Footer */}
+      <footer className="mt-6 border-t border-slate-200/80 bg-white/80">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-3.5 py-4 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+            <span className="font-display font-bold text-slate-800">{t('brandTitle')}</span>
+            <span className="text-slate-300">•</span>
+            <span>{t('footerAttribution')}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}images/feedback-logo.png`}
+              alt=""
+              className="h-4 w-4 shrink-0 object-contain"
+            />
+            <span>{t('feedbackBtn')}</span>
+          </button>
+        </div>
+      </footer>
+
       {/* Modals */}
       <ChartDetailModal detail={activeDetail} onClose={() => setActiveDetail(null)} />
       <EventDetailModal event={activeEvent} onClose={() => setActiveEventId(null)} />
@@ -740,6 +780,7 @@ export default function App() {
         onJumpToSeries={handleJumpToSeries}
       />
       <DataPipelineModal open={pipelineOpen} data={localizedData} onClose={() => setPipelineOpen(false)} />
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }
