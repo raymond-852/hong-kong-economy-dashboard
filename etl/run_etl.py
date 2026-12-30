@@ -531,12 +531,13 @@ def build_unemployment_age_sex_data(
     sorted_periods = sorted(periods_6401)
     latest_period = sorted_periods[-1]
 
-    # Index Table 210-06103 M3M Total (SEX=="") UR rows for exact official 30-39, 40-49, 50-59 cohorts
-    grid_6103: dict[tuple[str, str], float] = {}
+    # Index Table 210-06103 M3M UR rows across All (""), Male ("M"), Female ("F") for exact official 30-39, 40-49, 50-59 cohorts
+    grid_6103: dict[tuple[str, str, str], float] = {}
     for r in rows_6103 or []:
         if r.get("freq") != "M3M" or str(r.get("sv") or "").strip() != "UR":
             continue
-        if str(r.get("SEX") or "").strip() != "":
+        sex = str(r.get("SEX") or "").strip()
+        if sex not in ("", "M", "F"):
             continue
         p = str(r.get("period") or "").strip()
         if len(p) != 6 or not p.isdigit() or int(p[:4]) < MIN_YEAR:
@@ -547,7 +548,7 @@ def build_unemployment_age_sex_data(
             continue
         val = safe_float(r.get("figure"))
         if val is not None:
-            grid_6103[(ym, age)] = val
+            grid_6103[(ym, age, sex)] = val
 
     # 1. Latest Snapshot across all 11 official 5-year brackets
     bracket_specs = [
@@ -623,26 +624,32 @@ def build_unemployment_age_sex_data(
             "personsFemaleK": round(pf, 1) if pf is not None else None,
         })
 
-    # 3. Monthly Age Group Trend (6 official career cohorts — direct official rates)
-    age_trend: list[dict[str, Any]] = []
-    for ym in sorted_periods:
-        a15_24 = grid_6401.get((ym, "15-24", "", "UR"))
-        a25_29 = grid_6401.get((ym, "25-29", "", "UR"))
-        a30_39 = grid_6103.get((ym, "30-39"))
-        a40_49 = grid_6103.get((ym, "40-49"))
-        a50_59 = grid_6103.get((ym, "50-59"))
-        a60p = grid_6401.get((ym, "60_and_over", "", "UR"))
-        if a15_24 is None and a25_29 is None:
-            continue
-        age_trend.append({
-            "date": ym,
-            "age15_24": round(a15_24, 1) if a15_24 is not None else None,
-            "age25_29": round(a25_29, 1) if a25_29 is not None else None,
-            "age30_39": round(a30_39, 1) if a30_39 is not None else None,
-            "age40_49": round(a40_49, 1) if a40_49 is not None else None,
-            "age50_59": round(a50_59, 1) if a50_59 is not None else None,
-            "age60Plus": round(a60p, 1) if a60p is not None else None,
-        })
+    # 3. Monthly Age Group Trend (6 official career cohorts — direct official rates by All / Male / Female)
+    def _build_age_trend(sex_code: str) -> list[dict[str, Any]]:
+        rows_out: list[dict[str, Any]] = []
+        for ym in sorted_periods:
+            a15_24 = grid_6401.get((ym, "15-24", sex_code, "UR"))
+            a25_29 = grid_6401.get((ym, "25-29", sex_code, "UR"))
+            a30_39 = grid_6103.get((ym, "30-39", sex_code))
+            a40_49 = grid_6103.get((ym, "40-49", sex_code))
+            a50_59 = grid_6103.get((ym, "50-59", sex_code))
+            a60p = grid_6401.get((ym, "60_and_over", sex_code, "UR"))
+            if a15_24 is None and a25_29 is None:
+                continue
+            rows_out.append({
+                "date": ym,
+                "age15_24": round(a15_24, 1) if a15_24 is not None else None,
+                "age25_29": round(a25_29, 1) if a25_29 is not None else None,
+                "age30_39": round(a30_39, 1) if a30_39 is not None else None,
+                "age40_49": round(a40_49, 1) if a40_49 is not None else None,
+                "age50_59": round(a50_59, 1) if a50_59 is not None else None,
+                "age60Plus": round(a60p, 1) if a60p is not None else None,
+            })
+        return rows_out
+
+    age_trend = _build_age_trend("")
+    age_trend_male = _build_age_trend("M")
+    age_trend_female = _build_age_trend("F")
 
     return {
         "sourceName": "C&SD General Household Survey (Tables 210-06401 & 210-06103)",
@@ -652,6 +659,8 @@ def build_unemployment_age_sex_data(
         "snapshot": snapshot,
         "sexTrend": sex_trend,
         "ageTrend": age_trend,
+        "ageTrendMale": age_trend_male,
+        "ageTrendFemale": age_trend_female,
     }
 
 

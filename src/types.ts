@@ -429,6 +429,8 @@ export interface UnemploymentAgeSexData {
   snapshot: UnemploymentAgeBracket[];
   sexTrend: UnemploymentSexTrendRow[];
   ageTrend: UnemploymentAgeTrendRow[];
+  ageTrendMale?: UnemploymentAgeTrendRow[];
+  ageTrendFemale?: UnemploymentAgeTrendRow[];
 }
 
 export interface DashboardPayload {

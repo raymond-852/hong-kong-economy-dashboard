@@ -15,6 +15,47 @@ import { ChartModalShell } from './ChartModalShell';
 
 type UnempView = 'age_sex' | 'sex_trend' | 'age_trend';
 type UnempMetric = 'rate' | 'persons';
+type UnempSexFilter = 'all' | 'male' | 'female';
+
+function selectAgeTrendRows(
+  data: UnemploymentAgeSexData,
+  sexFilter: UnempSexFilter
+): UnemploymentAgeTrendRow[] {
+  if (sexFilter === 'male' && data.ageTrendMale && data.ageTrendMale.length > 0) {
+    return data.ageTrendMale;
+  }
+  if (sexFilter === 'female' && data.ageTrendFemale && data.ageTrendFemale.length > 0) {
+    return data.ageTrendFemale;
+  }
+  return data.ageTrend;
+}
+
+function getSexFilterSuffix(sexFilter: UnempSexFilter, isZh: boolean): string {
+  if (sexFilter === 'male') return isZh ? '（男性）' : ' (Male)';
+  if (sexFilter === 'female') return isZh ? '（女性）' : ' (Female)';
+  return '';
+}
+
+function computeLockedAgeTrendYMax(
+  data: UnemploymentAgeSexData,
+  tf: Timeframe
+): number | undefined {
+  const datasets = [data.ageTrend, data.ageTrendMale, data.ageTrendFemale].filter(
+    (arr): arr is UnemploymentAgeTrendRow[] => Boolean(arr && arr.length > 0)
+  );
+  let maxVal = 0;
+  for (const ds of datasets) {
+    const sliced = filterMonthlyRows(ds, tf);
+    for (const r of sliced) {
+      const vals = [r.age15_24, r.age25_29, r.age30_39, r.age40_49, r.age50_59, r.age60Plus];
+      for (const v of vals) {
+        if (v !== null && v > maxVal) maxVal = v;
+      }
+    }
+  }
+  if (maxVal <= 0) return undefined;
+  return Math.max(5, Math.ceil((maxVal * 1.08) / 5) * 5);
+}
 
 function filterMonthlyRows<T extends { date: string }>(rows: T[], tf: Timeframe): T[] {
   if (tf === 'ALL' || rows.length === 0) return rows;
@@ -381,15 +422,18 @@ function buildSexTrendOption(params: {
 
 function buildAgeTrendOption(params: {
   rows: UnemploymentAgeTrendRow[];
+  sexFilter: UnempSexFilter;
+  yAxisMax?: number;
   events: NumberedPolicyEvent[];
   showEvents: boolean;
   isCompact: boolean;
   enableDataZoom: boolean;
   isZh: boolean;
 }): echarts.EChartsOption {
-  const { rows, events, showEvents, isCompact, enableDataZoom, isZh } = params;
+  const { rows, sexFilter, yAxisMax, events, showEvents, isCompact, enableDataZoom, isZh } = params;
   const dates = rows.map((r) => r.date);
   const { markLine, markArea } = buildEventOverlays(dates, events, showEvents, isCompact);
+  const sexSuffix = getSexFilterSuffix(sexFilter, isZh);
 
   const cohorts: { key: keyof Omit<UnemploymentAgeTrendRow, 'date'>; label: string; color: string; width: number }[] = [
     { key: 'age15_24', label: isZh ? '15–24 歲（青年）' : '15–24 (Youth)', color: '#e11d48', width: 2.75 },
@@ -446,7 +490,7 @@ function buildAgeTrendOption(params: {
         const dot = (c: string) =>
           `<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${c};border:1px solid rgba(255,255,255,0.5);margin-right:6px"></span>`;
         return [
-          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${r.date} · ${isZh ? '各年齡組別失業率' : 'Unemployment Rate by Age'}</div>`,
+          `<div style="font-weight:700;margin-bottom:5px;color:#e2e8f0">${r.date} · ${isZh ? `各年齡組別失業率${sexSuffix}` : `Unemployment Rate by Age${sexSuffix}`}</div>`,
           ...cohorts.map((c) => {
             const v = r[c.key];
             return `<div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#e2e8f0">${dot(c.color)}${c.label}:</span><strong style="color:#ffffff">${v !== null ? `${v.toFixed(1)}%` : '—'}</strong></div>`;
@@ -463,6 +507,8 @@ function buildAgeTrendOption(params: {
     },
     yAxis: {
       type: 'value',
+      min: 0,
+      max: yAxisMax,
       name: isZh ? '失業率 (%)' : 'Rate (%)',
       nameLocation: 'end',
       nameGap: 10,
@@ -509,14 +555,21 @@ export function UnemploymentAgeSexCard({
 
   const [view, setView] = useState<UnempView>('age_sex');
   const [metric, setMetric] = useState<UnempMetric>('rate');
+  const [ageSexFilter, setAgeSexFilter] = useState<UnempSexFilter>('all');
   const [isCompact, setIsCompact] = useState(false);
 
   const [expanded, setExpanded] = useState(false);
   const [modalView, setModalView] = useState<UnempView>('age_sex');
   const [modalMetric, setModalMetric] = useState<UnempMetric>('rate');
+  const [modalAgeSexFilter, setModalAgeSexFilter] = useState<UnempSexFilter>('all');
   const [modalTf, setModalTf] = useState<Timeframe>(timeframe);
   const [modalShowEvents, setModalShowEvents] = useState<boolean>(showEvents);
   const [modalCompact, setModalCompact] = useState(false);
+
+  const hasAgeSexSplit = Boolean(
+    (data.ageTrendMale && data.ageTrendMale.length > 0) ||
+      (data.ageTrendFemale && data.ageTrendFemale.length > 0)
+  );
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
@@ -528,16 +581,24 @@ export function UnemploymentAgeSexCard({
     [data.sexTrend, timeframe]
   );
   const visibleAgeRows = useMemo(
-    () => filterMonthlyRows(data.ageTrend, timeframe),
-    [data.ageTrend, timeframe]
+    () => filterMonthlyRows(selectAgeTrendRows(data, ageSexFilter), timeframe),
+    [data, ageSexFilter, timeframe]
+  );
+  const inlineAgeYMax = useMemo(
+    () => computeLockedAgeTrendYMax(data, timeframe),
+    [data, timeframe]
   );
   const modalSexRows = useMemo(
     () => filterMonthlyRows(data.sexTrend, modalTf),
     [data.sexTrend, modalTf]
   );
   const modalAgeRows = useMemo(
-    () => filterMonthlyRows(data.ageTrend, modalTf),
-    [data.ageTrend, modalTf]
+    () => filterMonthlyRows(selectAgeTrendRows(data, modalAgeSexFilter), modalTf),
+    [data, modalAgeSexFilter, modalTf]
+  );
+  const modalAgeYMax = useMemo(
+    () => computeLockedAgeTrendYMax(data, modalTf),
+    [data, modalTf]
   );
 
   const latestSex = data.sexTrend[data.sexTrend.length - 1];
@@ -549,6 +610,7 @@ export function UnemploymentAgeSexCard({
   const handleOpenExpand = () => {
     setModalView(view);
     setModalMetric(metric);
+    setModalAgeSexFilter(ageSexFilter);
     setModalTf(timeframe);
     setModalShowEvents(showEvents);
     setExpanded(true);
@@ -590,6 +652,8 @@ export function UnemploymentAgeSexCard({
             })
           : buildAgeTrendOption({
               rows: visibleAgeRows,
+              sexFilter: ageSexFilter,
+              yAxisMax: inlineAgeYMax,
               events,
               showEvents,
               isCompact,
@@ -597,7 +661,19 @@ export function UnemploymentAgeSexCard({
               isZh,
             });
     chartRef.current.setOption(opt, true);
-  }, [data, view, metric, visibleSexRows, visibleAgeRows, events, showEvents, isCompact, isZh]);
+  }, [
+    data,
+    view,
+    metric,
+    ageSexFilter,
+    inlineAgeYMax,
+    visibleSexRows,
+    visibleAgeRows,
+    events,
+    showEvents,
+    isCompact,
+    isZh,
+  ]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -636,6 +712,8 @@ export function UnemploymentAgeSexCard({
             })
           : buildAgeTrendOption({
               rows: modalAgeRows,
+              sexFilter: modalAgeSexFilter,
+              yAxisMax: modalAgeYMax,
               events,
               showEvents: modalShowEvents,
               isCompact: modalCompact,
@@ -648,6 +726,8 @@ export function UnemploymentAgeSexCard({
     data,
     modalView,
     modalMetric,
+    modalAgeSexFilter,
+    modalAgeYMax,
     modalSexRows,
     modalAgeRows,
     events,
@@ -702,6 +782,12 @@ export function UnemploymentAgeSexCard({
         'HK Unemployment Trend by Sex'
       );
     } else {
+      const sexTag =
+        modalAgeSexFilter === 'male'
+          ? ' (Male)'
+          : modalAgeSexFilter === 'female'
+            ? ' (Female)'
+            : '';
       downloadCsv(
         ['Month', '15-24 (%)', '25-29 (%)', '30-39 (%)', '40-49 (%)', '50-59 (%)', '60+ (%)'],
         modalAgeRows.map((r) => [
@@ -713,7 +799,7 @@ export function UnemploymentAgeSexCard({
           r.age50_59,
           r.age60Plus,
         ]),
-        'HK Unemployment Trend by Age Group'
+        `HK Unemployment Trend by Age Group${sexTag}`
       );
     }
   };
@@ -774,8 +860,8 @@ export function UnemploymentAgeSexCard({
               ))}
             </div>
 
-            {/* Rate (%) | Persons ('000) Switch */}
-            {view !== 'age_trend' && (
+            {/* Rate (%) | Persons ('000) Switch — or All | Male | Female Sex Filter on Age Group Trend */}
+            {view !== 'age_trend' ? (
               <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
                 {(
                   [
@@ -797,6 +883,31 @@ export function UnemploymentAgeSexCard({
                   </button>
                 ))}
               </div>
+            ) : (
+              hasAgeSexSplit && (
+                <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
+                  {(
+                    [
+                      { id: 'all', label: isZh ? '全部' : 'All' },
+                      { id: 'male', label: isZh ? '男性' : 'Male' },
+                      { id: 'female', label: isZh ? '女性' : 'Female' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setAgeSexFilter(opt.id)}
+                      className={`rounded-lg px-2.5 py-1 transition ${
+                        ageSexFilter === opt.id
+                          ? 'bg-white text-teal-800 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )
             )}
 
             <button
@@ -934,7 +1045,7 @@ export function UnemploymentAgeSexCard({
               ))}
             </div>
 
-            {modalView !== 'age_trend' && (
+            {modalView !== 'age_trend' ? (
               <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
                 {(
                   [
@@ -954,6 +1065,31 @@ export function UnemploymentAgeSexCard({
                   </button>
                 ))}
               </div>
+            ) : (
+              hasAgeSexSplit && (
+                <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
+                  {(
+                    [
+                      { id: 'all', label: isZh ? '全部' : 'All' },
+                      { id: 'male', label: isZh ? '男性' : 'Male' },
+                      { id: 'female', label: isZh ? '女性' : 'Female' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setModalAgeSexFilter(opt.id)}
+                      className={`rounded-lg px-2.5 py-1 transition ${
+                        modalAgeSexFilter === opt.id
+                          ? 'bg-white text-teal-800 shadow-2xs'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )
             )}
 
             {modalView !== 'age_sex' && (
