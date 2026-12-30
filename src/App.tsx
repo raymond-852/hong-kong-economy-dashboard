@@ -16,6 +16,7 @@ import {
   POPULATION_PROJECTION_DETAIL,
   POPULATION_PYRAMID_DETAIL,
   TOURISM_PORTS_DETAIL,
+  UNEMPLOYMENT_AGE_SEX_DETAIL,
   VITAL_BIRTHS_DETAIL,
   VITAL_MARRIAGES_DETAIL,
   WAGE_GENDER_AGE_DETAIL,
@@ -41,6 +42,7 @@ import { ScorecardGrid } from './components/ScorecardGrid';
 import { SectorComparisonChart } from './components/SectorComparisonChart';
 import { SeriesChartCard } from './components/SeriesChartCard';
 import { TourismPortsCard } from './components/TourismPortsCard';
+import { UnemploymentAgeSexCard } from './components/UnemploymentAgeSexCard';
 import { UpdateLogView } from './components/UpdateLogView';
 import { VitalStatsCards } from './components/VitalStatsCards';
 import { WageGenderAgeCard } from './components/WageGenderAgeCard';
@@ -681,6 +683,17 @@ export default function App() {
                 <WorkforceExclFdhCard
                   data={localizedData.workforceExclFdh}
                   onOpenDetail={() => setActiveDetail(WORKFORCE_EXCL_FDH_DETAIL)}
+                />
+              )}
+
+              {activeIndustry.id === 'population_labor' && localizedData.unemploymentAgeSex && (
+                <UnemploymentAgeSexCard
+                  data={localizedData.unemploymentAgeSex}
+                  timeframe={timeframe}
+                  events={activeEvents}
+                  showEvents={showEvents}
+                  onOpenDetail={() => setActiveDetail(UNEMPLOYMENT_AGE_SEX_DETAIL)}
+                  onOpenEvent={(ev) => setActiveEventId(ev.id)}
                 />
               )}
 

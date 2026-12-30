@@ -386,6 +386,51 @@ export interface WageAnalyticsData {
   };
 }
 
+export interface UnemploymentAgeBracket {
+  ageGroup: string;
+  rateTotal: number | null;
+  rateMale: number | null;
+  rateFemale: number | null;
+  personsTotalK: number | null;
+  personsMaleK: number | null;
+  personsFemaleK: number | null;
+}
+
+export interface UnemploymentSexTrendRow {
+  date: string;
+  rateTotal: number;
+  rateMale: number | null;
+  rateFemale: number | null;
+  personsTotalK: number | null;
+  personsMaleK: number | null;
+  personsFemaleK: number | null;
+}
+
+export interface UnemploymentAgeTrendRow {
+  date: string;
+  age15_24: number | null;
+  age25_29: number | null;
+  age30_39: number | null;
+  age40_49: number | null;
+  age50_59: number | null;
+  age60Plus: number | null;
+}
+
+export interface UnemploymentAgeSexData {
+  sourceName: string;
+  origin: DataOrigin;
+  latestPeriod: string;
+  youthSummary: {
+    rateTotal: number | null;
+    rateMale: number | null;
+    rateFemale: number | null;
+    personsTotalK: number | null;
+  };
+  snapshot: UnemploymentAgeBracket[];
+  sexTrend: UnemploymentSexTrendRow[];
+  ageTrend: UnemploymentAgeTrendRow[];
+}
+
 export interface DashboardPayload {
   meta: DashboardMeta;
   industries: IndustryMeta[];
@@ -398,6 +443,7 @@ export interface DashboardPayload {
   populationProjection?: PopulationProjectionData;
   populationFdh?: PopulationFdhData;
   workforceExclFdh?: WorkforceExclFdhData;
+  unemploymentAgeSex?: UnemploymentAgeSexData;
   tourismPorts?: TourismPortsData;
   fnbEstablishments?: FnbEstablishmentsData;
   vitalStats?: VitalStatsData;

@@ -205,6 +205,30 @@ export const WORKFORCE_EXCL_FDH_DETAIL: IndicatorDetail = {
   ],
 };
 
+export const UNEMPLOYMENT_AGE_SEX_DETAIL: IndicatorDetail = {
+  id: 'unemployment_age_sex',
+  title: 'Unemployment by Age Group & Sex',
+  subtitle: 'Monthly 3-month moving average unemployment rate (%) & unemployed persons (thousands) across 11 five-year age brackets, sex, and 6 career cohorts',
+  whatItMeasures:
+    'Breaks down Hong Kong’s labour market slack by sex (Male vs. Female) and across all 11 official 5-year age cohorts (15–19 through 65+), revealing youth entry friction (15–24), prime-age tightness (30–49), and senior employment trends.',
+  calculationMethod:
+    'Directly sourced from C&SD General Household Survey Table 210-06401 (5-year age × sex unemployment rates & unemployed persons in thousands) and Table 210-06103 (exact official 10-year cohorts 30–39, 40–49, 50–59) — 100% official prints, zero synthetic averaging.',
+  formula: 'Unemployment Rate (%) = (Unemployed Persons / Economically Active Labour Force in Cohort) × 100',
+  businessImplication:
+    'Distinguishes structural youth graduate hiring softness (15–24) from tight prime-age (30–49) talent shortages and male-concentrated cyclical slowdowns in construction, trade, and logistics.',
+  specialNote:
+    'Age- and sex-specific unemployment rates are official 3-month moving averages (M3M, not seasonally adjusted), so the overall rate here may differ slightly from the seasonally adjusted headline unemployment rate (SAUR) shown in Table 210-06101.',
+  sourceName: 'Census and Statistics Department (C&SD)',
+  seriesCode: 'Tables 210-06401 & 210-06103',
+  frequency: 'Monthly (3-Month Moving Average)',
+  origin: 'C&SD API',
+  scoringRole: 'Informational demographic labour-slack breakdown (Overview score unchanged)',
+  sourceLinks: [
+    ...csdTableLinks('210-06401', 'Unemployment by Age & Sex'),
+    ...csdTableLinks('210-06103', 'Unemployment & Underemployment by Age'),
+  ],
+};
+
 export const WAGE_HOUSEHOLD_DETAIL: IndicatorDetail = {
   id: 'wage_household_income',
   title: 'Household Wealth & Spending Capacity: Median Monthly Household Income',

@@ -709,6 +709,8 @@ export const SOURCE_NAMES_ZH: Record<string, string> = {
     '政府統計處生命事件及離婚統計（表 115-01011、115-92001）',
   'C&SD General Household Survey & Population Estimates Excl. FDH (Tables 210-06201A & 110-01001A)':
     '政府統計處綜合住戶統計調查及人口估計（不含外傭，表 210-06201A 及 110-01001A）',
+  'C&SD General Household Survey (Tables 210-06401 & 210-06103)':
+    '政府統計處綜合住戶統計調查（表 210-06401 及 210-06103）',
 };
 
 export const CONSTITUENTS_ZH: Record<string, string> = {

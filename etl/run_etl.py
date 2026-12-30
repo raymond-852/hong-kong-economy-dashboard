@@ -490,6 +490,171 @@ def build_workforce_excl_fdh_data(
     }
 
 
+def build_unemployment_age_sex_data(
+    rows_6401: list[dict[str, Any]],
+    rows_6103: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Build monthly Unemployment by Age Group & Sex analytics directly from C&SD
+    Tables 210-06401 (5-year age brackets, Rate % & Unemployed Persons '000) and
+    210-06103 (exact official 10-year career cohorts 30-39, 40-49, 50-59).
+    """
+    if not rows_6401:
+        return None
+
+    # Index Table 210-06401 M3M rows: (period_ym, age_code, sex_code, sv) -> float
+    grid_6401: dict[tuple[str, str, str, str], float] = {}
+    periods_6401: set[str] = set()
+    for r in rows_6401:
+        if r.get("freq") != "M3M":
+            continue
+        p = str(r.get("period") or "").strip()
+        if len(p) != 6 or not p.isdigit():
+            continue
+        yr = int(p[:4])
+        if yr < MIN_YEAR:
+            continue
+        ym = f"{p[:4]}-{p[4:]}"
+        sv = str(r.get("sv") or "").strip()
+        if sv not in ("UR", "UE"):
+            continue
+        val = safe_float(r.get("figure"))
+        if val is None:
+            continue
+        age = str(r.get("AGE") or "").strip()
+        sex = str(r.get("SEX") or "").strip()
+        grid_6401[(ym, age, sex, sv)] = val
+        periods_6401.add(ym)
+
+    if not periods_6401:
+        return None
+
+    sorted_periods = sorted(periods_6401)
+    latest_period = sorted_periods[-1]
+
+    # Index Table 210-06103 M3M Total (SEX=="") UR rows for exact official 30-39, 40-49, 50-59 cohorts
+    grid_6103: dict[tuple[str, str], float] = {}
+    for r in rows_6103 or []:
+        if r.get("freq") != "M3M" or str(r.get("sv") or "").strip() != "UR":
+            continue
+        if str(r.get("SEX") or "").strip() != "":
+            continue
+        p = str(r.get("period") or "").strip()
+        if len(p) != 6 or not p.isdigit() or int(p[:4]) < MIN_YEAR:
+            continue
+        ym = f"{p[:4]}-{p[4:]}"
+        age = str(r.get("AGE") or "").strip()
+        if age not in ("30-39", "40-49", "50-59"):
+            continue
+        val = safe_float(r.get("figure"))
+        if val is not None:
+            grid_6103[(ym, age)] = val
+
+    # 1. Latest Snapshot across all 11 official 5-year brackets
+    bracket_specs = [
+        ("15-19", "15–19"),
+        ("20-24", "20–24"),
+        ("25-29", "25–29"),
+        ("30-34", "30–34"),
+        ("35-39", "35–39"),
+        ("40-44", "40–44"),
+        ("45-49", "45–49"),
+        ("50-54", "50–54"),
+        ("55-59", "55–59"),
+        ("60-64", "60–64"),
+        ("65_and_over", "65+"),
+    ]
+    snapshot: list[dict[str, Any]] = []
+    for code, label in bracket_specs:
+        rt = grid_6401.get((latest_period, code, "", "UR"))
+        rm = grid_6401.get((latest_period, code, "M", "UR"))
+        rf = grid_6401.get((latest_period, code, "F", "UR"))
+        pt = grid_6401.get((latest_period, code, "", "UE"))
+        pm = grid_6401.get((latest_period, code, "M", "UE"))
+        pf = grid_6401.get((latest_period, code, "F", "UE"))
+        if rt is None and pt is None:
+            continue
+        snapshot.append({
+            "ageGroup": label,
+            "rateTotal": round(rt, 1) if rt is not None else None,
+            "rateMale": round(rm, 1) if rm is not None else None,
+            "rateFemale": round(rf, 1) if rf is not None else None,
+            "personsTotalK": round(pt, 1) if pt is not None else None,
+            "personsMaleK": round(pm, 1) if pm is not None else None,
+            "personsFemaleK": round(pf, 1) if pf is not None else None,
+        })
+
+    if not snapshot:
+        return None
+
+    # Official 15-24 Youth summary for KPI tile
+    youth_summary = {
+        "rateTotal": round(grid_6401[(latest_period, "15-24", "", "UR")], 1)
+        if (latest_period, "15-24", "", "UR") in grid_6401
+        else None,
+        "rateMale": round(grid_6401[(latest_period, "15-24", "M", "UR")], 1)
+        if (latest_period, "15-24", "M", "UR") in grid_6401
+        else None,
+        "rateFemale": round(grid_6401[(latest_period, "15-24", "F", "UR")], 1)
+        if (latest_period, "15-24", "F", "UR") in grid_6401
+        else None,
+        "personsTotalK": round(grid_6401[(latest_period, "15-24", "", "UE")], 1)
+        if (latest_period, "15-24", "", "UE") in grid_6401
+        else None,
+    }
+
+    # 2. Monthly Sex Trend (Total, Male, Female — Rate % & Persons '000)
+    sex_trend: list[dict[str, Any]] = []
+    for ym in sorted_periods:
+        rt = grid_6401.get((ym, "", "", "UR"))
+        rm = grid_6401.get((ym, "", "M", "UR"))
+        rf = grid_6401.get((ym, "", "F", "UR"))
+        if rt is None:
+            continue
+        pt = grid_6401.get((ym, "", "", "UE"))
+        pm = grid_6401.get((ym, "", "M", "UE"))
+        pf = grid_6401.get((ym, "", "F", "UE"))
+        sex_trend.append({
+            "date": ym,
+            "rateTotal": round(rt, 1),
+            "rateMale": round(rm, 1) if rm is not None else None,
+            "rateFemale": round(rf, 1) if rf is not None else None,
+            "personsTotalK": round(pt, 1) if pt is not None else None,
+            "personsMaleK": round(pm, 1) if pm is not None else None,
+            "personsFemaleK": round(pf, 1) if pf is not None else None,
+        })
+
+    # 3. Monthly Age Group Trend (6 official career cohorts — direct official rates)
+    age_trend: list[dict[str, Any]] = []
+    for ym in sorted_periods:
+        a15_24 = grid_6401.get((ym, "15-24", "", "UR"))
+        a25_29 = grid_6401.get((ym, "25-29", "", "UR"))
+        a30_39 = grid_6103.get((ym, "30-39"))
+        a40_49 = grid_6103.get((ym, "40-49"))
+        a50_59 = grid_6103.get((ym, "50-59"))
+        a60p = grid_6401.get((ym, "60_and_over", "", "UR"))
+        if a15_24 is None and a25_29 is None:
+            continue
+        age_trend.append({
+            "date": ym,
+            "age15_24": round(a15_24, 1) if a15_24 is not None else None,
+            "age25_29": round(a25_29, 1) if a25_29 is not None else None,
+            "age30_39": round(a30_39, 1) if a30_39 is not None else None,
+            "age40_49": round(a40_49, 1) if a40_49 is not None else None,
+            "age50_59": round(a50_59, 1) if a50_59 is not None else None,
+            "age60Plus": round(a60p, 1) if a60p is not None else None,
+        })
+
+    return {
+        "sourceName": "C&SD General Household Survey (Tables 210-06401 & 210-06103)",
+        "origin": "C&SD API",
+        "latestPeriod": latest_period,
+        "youthSummary": youth_summary,
+        "snapshot": snapshot,
+        "sexTrend": sex_trend,
+        "ageTrend": age_trend,
+    }
+
+
 def _extract_aehs_pct(
     rows_23015: list[dict[str, Any]],
     ind_code: str,
@@ -1293,7 +1458,7 @@ def main() -> None:
         "410-50001", "410-50032", "410-92011", "410-55290", "710-86001",
         "615-66001", "620-67001", "620-67002", "650-80001", "650-80006",
         "650-80004", "625-68001", "625-68004", "215-16010", "110-01001", "110-01001A", "150-11001",
-        "115-01011", "115-01016", "115-92001", "210-06101", "210-06201A", "310-34101",
+        "115-01011", "115-01016", "115-92001", "210-06101", "210-06103", "210-06401", "210-06201A", "310-34101",
         "645-75023", "645-92111",
         "220-19021", "220-19022", "220-19023", "220-23015",
         "130-06606", "130-06606A",
@@ -2725,6 +2890,7 @@ def main() -> None:
     pop_projection = build_population_projection(csd_data["110-01001"], csd_data.get("150-11001", [])) or prev_payload.get("populationProjection")
     pop_fdh = build_population_fdh_data(csd_data["110-01001"], csd_data.get("110-01001A", [])) or prev_payload.get("populationFdh")
     workforce_excl_fdh = build_workforce_excl_fdh_data(csd_data.get("110-01001A", []), csd_data.get("210-06201A", [])) or prev_payload.get("workforceExclFdh")
+    unemployment_age_sex = build_unemployment_age_sex_data(csd_data.get("210-06401", []), csd_data.get("210-06103", [])) or prev_payload.get("unemploymentAgeSex")
     fnb_establishments = build_fnb_establishments_data(csd_data.get("215-16010", [])) or prev_payload.get("fnbEstablishments")
     tourism_ports_rows = immd_flows.get("tourism_ports") or []
     tourism_ports = (
@@ -2838,6 +3004,8 @@ def main() -> None:
         dashboard_payload["populationFdh"] = pop_fdh
     if workforce_excl_fdh:
         dashboard_payload["workforceExclFdh"] = workforce_excl_fdh
+    if unemployment_age_sex:
+        dashboard_payload["unemploymentAgeSex"] = unemployment_age_sex
     if tourism_ports:
         dashboard_payload["tourismPorts"] = tourism_ports
     if fnb_establishments:
