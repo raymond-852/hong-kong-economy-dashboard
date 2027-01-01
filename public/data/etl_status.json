@@ -1,67 +1,13 @@
 {
-  "generatedAt": "2026-12-30T03:09:38Z",
-  "etlMode": "local",
+  "generatedAt": "2027-01-01T10:26:55Z",
+  "etlMode": "cloud",
   "totalSeries": 88,
   "newDataUpdates": [
     {
-      "id": "prop_dom_price",
-      "title": "Private Domestic Price vs. Rental Index",
-      "previousDate": "2026-10",
-      "latestDate": "2026-11"
-    },
-    {
-      "id": "wages_payroll_real_vs_nominal",
-      "title": "Real vs. Nominal Payroll per Person Engaged",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "finance_payroll_cost",
-      "title": "Finance Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "insurance_payroll_cost",
-      "title": "Insurance Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "trade_payroll_cost",
-      "title": "Trade & Logistics Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "tech_payroll_cost",
-      "title": "IT & Telecom Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "property_payroll_cost",
-      "title": "Real Estate Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "retail_payroll_cost",
-      "title": "Retail Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "tourism_payroll_cost",
-      "title": "Hotels & Travel Agencies Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
-    },
-    {
-      "id": "fnb_payroll_cost",
-      "title": "Food & Beverage Quarterly Payroll Cost Index",
-      "previousDate": "2026-Q2",
-      "latestDate": "2026-Q3"
+      "id": "global_gold_price",
+      "title": "Gold Spot Price (USD/troy oz)",
+      "previousDate": "2026-12",
+      "latestDate": "2025-06"
     }
   ],
   "failedCloudFetches": [
@@ -74,11 +20,29 @@
       "id": "bis_dsr",
       "title": "BIS Private Non-Financial DSR",
       "error": "HTTP Error 503: Service Unavailable"
+    },
+    {
+      "id": "global_binance_btc",
+      "title": "Binance BTC/USD",
+      "error": "HTTP Error 451: "
+    },
+    {
+      "id": "global_binance_paxg",
+      "title": "Binance PAXG Physical Gold",
+      "error": "HTTP Error 451: "
     }
   ],
-  "staleSeries": [],
-  "needsLocalAttention": false,
+  "staleSeries": [
+    {
+      "id": "global_gold_price",
+      "title": "Gold Spot Price (USD/troy oz)",
+      "latestDate": "2025-06",
+      "freshness": "stale"
+    }
+  ],
+  "needsLocalAttention": true,
   "localAttentionReasons": [
-    "2 upstream endpoint fetch error(s) encountered"
+    "Gold Spot Price (USD/troy oz) is stale (latest: 2025-06)",
+    "4 upstream endpoint fetch error(s) encountered"
   ]
 }
